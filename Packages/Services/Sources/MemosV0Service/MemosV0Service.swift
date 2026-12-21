@@ -53,16 +53,44 @@ public final class MemosV0Service: RemoteService {
         return memos.map { $0.toMemo(host: hostURL) }
     }
     
-    public func listWorkspaceMemos(pageSize: Int, pageToken: String?) async throws -> (list: [Memo], nextPageToken: String?) {
+    public func listWorkspaceMemos(pageSize: Int, pageToken: String?, query: String? = nil) async throws -> (list: [Memo], nextPageToken: String?) {
         var offset = 0
         if let pageToken = pageToken, let pageTokenNumber = Int(pageToken) {
             offset = pageTokenNumber
         }
-        let resp = try await normalizeClientError {
-            try await client.listPublicMemos(query: .init(limit: pageSize, offset: offset))
+        let normalizedQuery = query?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        if normalizedQuery.isEmpty {
+            let resp = try await normalizeClientError {
+                try await client.listPublicMemos(query: .init(limit: pageSize, offset: offset))
+            }
+            let memos = try resp.ok.body.json
+            let nextPageToken = memos.count >= pageSize ? String(offset + pageSize) : nil
+            return (memos.map { $0.toMemo(host: hostURL) }, nextPageToken)
         }
-        let memos = try resp.ok.body.json
-        return (memos.map { $0.toMemo(host: hostURL) }, String(offset + pageSize))
+
+        let batchSize = max(pageSize, 100)
+        var matches: [Memo] = []
+        while matches.count < pageSize {
+            try Task.checkCancellation()
+            let resp = try await normalizeClientError {
+                try await client.listPublicMemos(query: .init(limit: batchSize, offset: offset))
+            }
+            let rawMemos = try resp.ok.body.json
+            for (index, rawMemo) in rawMemos.enumerated() {
+                let memo = rawMemo.toMemo(host: hostURL)
+                if memo.content.localizedCaseInsensitiveContains(normalizedQuery) {
+                    matches.append(memo)
+                    if matches.count == pageSize {
+                        return (matches, String(offset + index + 1))
+                    }
+                }
+            }
+            if rawMemos.count < batchSize {
+                return (matches, nil)
+            }
+            offset += rawMemos.count
+        }
+        return (matches, String(offset))
     }
     
     public func createMemo(

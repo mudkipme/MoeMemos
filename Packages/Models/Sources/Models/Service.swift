@@ -14,7 +14,7 @@ public protocol RemoteService: Sendable {
     func memoVisibilities() -> [MemoVisibility]
     func listMemos() async throws -> [Memo]
     func listArchivedMemos() async throws -> [Memo]
-    func listWorkspaceMemos(pageSize: Int, pageToken: String?) async throws -> (list: [Memo], nextPageToken: String?)
+    func listWorkspaceMemos(pageSize: Int, pageToken: String?, query: String?) async throws -> (list: [Memo], nextPageToken: String?)
     func createMemo(
         content: String,
         visibility: MemoVisibility?,
@@ -159,6 +159,10 @@ public extension PendingOperationsService {
 
 public extension RemoteService {
     var supportsMemoLocations: Bool { false }
+
+    func listWorkspaceMemos(pageSize: Int, pageToken: String?) async throws -> (list: [Memo], nextPageToken: String?) {
+        try await listWorkspaceMemos(pageSize: pageSize, pageToken: pageToken, query: nil)
+    }
 
     func createMemo(content: String, visibility: MemoVisibility?, resources: [Resource], tags: [String]?, createdAt: Date?, updatedAt: Date?) async throws -> Memo {
         try await createMemo(content: content, visibility: visibility, resources: resources, tags: tags, createdAt: createdAt, updatedAt: updatedAt, location: nil)
