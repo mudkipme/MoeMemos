@@ -64,6 +64,7 @@ struct ContentView: View {
                     versionStore: whatsNewVersionStore
                 )
                 .interactiveDismissDisabled()
+                .blocksAppShortcuts()
             }
     }
     

@@ -17,6 +17,7 @@ struct MemosList: View {
     let tag: Tag?
 
     @State private var searchString = ""
+    @State private var isSearchPresented = false
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @Environment(\.scenePhase) private var scenePhase
     @Environment(AppPath.self) private var appPath
@@ -151,7 +152,8 @@ struct MemosList: View {
                 .prioritizeVisibility()
             }
         }
-        .searchable(text: $searchString)
+        .searchable(text: $searchString, isPresented: $isSearchPresented)
+        .registerSearchShortcut(isPresented: $isSearchPresented)
         .compactSearchToolbar()
         .navigationTitle(tag?.name ?? NSLocalizedString("memo.memos", comment: "Memos"))
         .alert(NSLocalizedString("sync.failed.title", comment: "Manual sync failed alert title"), isPresented: $showingManualSyncAlert) {
