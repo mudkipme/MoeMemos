@@ -18,6 +18,7 @@ struct MemoCardImageView: View {
     @Environment(AccountManager.self) private var memosManager: AccountManager
     @Environment(\.openURL) private var openURL
     @State private var resolvedURLs = [String: URL]()
+    @State private var failedKeys = Set<String>()
 
     private func key(for resource: any ResourcePresentable, index: Int) -> String {
         if let stored = resource as? StoredResource {
@@ -42,6 +43,12 @@ struct MemoCardImageView: View {
            FileManager.default.fileExists(atPath: localPath) {
             return URL(fileURLWithPath: localPath)
         }
+        if storedResource(from: resource) == nil,
+           let url = resource.url,
+           url.isFileURL,
+           FileManager.default.fileExists(atPath: url.path) {
+            return url
+        }
         return nil
     }
 
@@ -53,20 +60,55 @@ struct MemoCardImageView: View {
             // Stored resources should render from canonical local files only.
             return nil
         }
+        if memosManager.currentRemoteService != nil {
+            return nil
+        }
         return resource.url
+    }
+
+    private static func isCancellation(_ error: Error) -> Bool {
+        if Task.isCancelled || error is CancellationError {
+            return true
+        }
+        if let urlError = error as? URLError, urlError.code == .cancelled {
+            return true
+        }
+        return false
     }
 
     private func resolveLocalFileIfNeeded(for resource: any ResourcePresentable, key: String) async {
         guard resolvedURLs[key] == nil else { return }
-        guard let stored = storedResource(from: resource), let memos = memosManager.currentService else { return }
-        if let localPath = stored.localPath, FileManager.default.fileExists(atPath: localPath) {
-            resolvedURLs[key] = URL(fileURLWithPath: localPath)
+        if let stored = storedResource(from: resource) {
+            guard let memos = memosManager.currentService else { return }
+            if let localPath = stored.localPath, FileManager.default.fileExists(atPath: localPath) {
+                resolvedURLs[key] = URL(fileURLWithPath: localPath)
+                return
+            }
+            do {
+                resolvedURLs[key] = try await memos.ensureLocalResourceFile(id: stored.id)
+            } catch {
+                return
+            }
             return
         }
-        do {
-            resolvedURLs[key] = try await memos.ensureLocalResourceFile(id: stored.id)
-        } catch {
+
+        guard let remoteURL = resource.url else { return }
+        if remoteURL.isFileURL {
+            if FileManager.default.fileExists(atPath: remoteURL.path) {
+                resolvedURLs[key] = remoteURL
+            }
             return
+        }
+        guard let remoteService = memosManager.currentRemoteService else { return }
+        failedKeys.remove(key)
+        do {
+            let downloaded = try await remoteService.download(url: remoteURL, mimeType: resource.mimeType)
+            guard !Task.isCancelled else { return }
+            resolvedURLs[key] = downloaded
+        } catch {
+            if !Self.isCancellation(error) {
+                failedKeys.insert(key)
+            }
         }
     }
 
@@ -81,24 +123,33 @@ struct MemoCardImageView: View {
         }
     }
     
+    @ViewBuilder
     private func asyncImage(resource: any ResourcePresentable, key: String, contentMode: ContentMode) -> some View {
-        AsyncImage(url: displayURL(for: resource, key: key)) { image in
-            image
-                .resizable()
-                .aspectRatio(contentMode: contentMode)
-                .allowsHitTesting(false)
-                .clipped()
-        } placeholder: {
-            ProgressView()
+        let url = displayURL(for: resource, key: key)
+        Group {
+            if url == nil && failedKeys.contains(key) {
+                Image(systemName: "photo")
+                    .foregroundStyle(.secondary)
+            } else {
+                AsyncImage(url: url) { image in
+                    image
+                        .resizable()
+                        .aspectRatio(contentMode: contentMode)
+                        .allowsHitTesting(false)
+                        .clipped()
+                } placeholder: {
+                    ProgressView()
+                }
+            }
         }
-        .task {
+        .task(id: key) {
             await resolveLocalFileIfNeeded(for: resource, key: key)
         }
     }
     
     private func asyncVideoThumbnailImage(resource: any ResourcePresentable, key: String, contentMode: ContentMode) -> some View {
         AsyncThumbnailImage(videoURL: displayURL(for: resource, key: key), contentMode: contentMode)
-            .task {
+            .task(id: key) {
                 await resolveLocalFileIfNeeded(for: resource, key: key)
             }
     }
@@ -120,9 +171,22 @@ struct MemoCardImageView: View {
         }
 
         if let remoteURL = resource.url {
-            Task {
-                openURL(remoteURL)
+            if let remoteService = memosManager.currentRemoteService {
+                Task {
+                    failedKeys.remove(key)
+                    do {
+                        let local = try await remoteService.download(url: remoteURL, mimeType: resource.mimeType)
+                        resolvedURLs[key] = local
+                        imagePreviewURL = local
+                    } catch {
+                        if !Self.isCancellation(error) {
+                            failedKeys.insert(key)
+                        }
+                    }
+                }
+                return
             }
+            openURL(remoteURL)
         }
     }
 
@@ -167,7 +231,10 @@ struct MemoCardImageView: View {
         content
             .padding([.bottom], 10)
             .fullScreenCover(item: $imagePreviewURL) { url in
-                QuickLookPreview(selectedURL: url, urls: Array(Set(resolvedURLs.values)))
+                let urls = media.enumerated().compactMap { index, resource in
+                    localURL(for: resource, key: key(for: resource, index: index))
+                }
+                QuickLookPreview(selectedURL: url, urls: urls.isEmpty ? [url] : urls)
                     .edgesIgnoringSafeArea(.bottom)
                     .background(TransparentBackground())
             }

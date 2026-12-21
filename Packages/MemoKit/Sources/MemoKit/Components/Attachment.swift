@@ -21,20 +21,24 @@ public struct Attachment: View {
         let button = Button {
             Task {
                 do {
-                    guard let stored = resource as? StoredResource else {
-                        // Non-local resources (e.g. Explore from other users) open directly in browser.
-                        if let url = resource.url {
-                            openURL(url)
-                            return
+                    if let stored = resource as? StoredResource {
+                        downloading = true
+                        if let localPath = stored.localPath, FileManager.default.fileExists(atPath: localPath) {
+                            downloadedURL = URL(fileURLWithPath: localPath)
+                        } else if let memos = memosManager.currentService {
+                            downloadedURL = try await memos.ensureLocalResourceFile(id: stored.id)
                         }
+                    } else if let url = resource.url {
+                        if url.isFileURL {
+                            downloadedURL = url
+                        } else if let remote = memosManager.currentRemoteService {
+                            downloading = true
+                            downloadedURL = try await remote.download(url: url, mimeType: resource.mimeType)
+                        } else {
+                            openURL(url)
+                        }
+                    } else {
                         throw MoeMemosError.invalidParams
-                    }
-
-                    downloading = true
-                    if let localPath = stored.localPath, FileManager.default.fileExists(atPath: localPath) {
-                        downloadedURL = URL(fileURLWithPath: localPath)
-                    } else if let memos = memosManager.currentService {
-                        downloadedURL = try await memos.ensureLocalResourceFile(id: stored.id)
                     }
                 } catch {
                     actionError = error
