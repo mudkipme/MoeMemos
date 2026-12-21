@@ -7,6 +7,7 @@
 
 import MemoData
 import SwiftUI
+import UIKit
 import Models
 import Account
 import Env
@@ -16,6 +17,7 @@ struct Settings: View {
     @Environment(AccountViewModel.self) var accountViewModel
     @Environment(AppLockManager.self) private var appLockManager
     @State private var supportPurchaseStore = SupportPurchaseStore()
+    @State private var currentIcon = AlternateAppIcon(alternateIconName: UIApplication.shared.alternateIconName)
     @State private var appLockErrorMessage: String?
 
     var body: some View {
@@ -74,6 +76,26 @@ struct Settings: View {
                         }
                     }
                 }
+
+                if UIApplication.shared.supportsAlternateIcons {
+                    NavigationLink {
+                        AppIconSettingsView(supportPurchaseStore: supportPurchaseStore)
+                    } label: {
+                        HStack {
+                            Label("settings.app-icon", systemImage: "app.badge")
+                            Spacer()
+                            Image(currentIcon.previewImageName)
+                                .resizable()
+                                .scaledToFit()
+                                .frame(width: 24, height: 24)
+                                .clipShape(RoundedRectangle(cornerRadius: 6, style: .continuous))
+                                .overlay {
+                                    RoundedRectangle(cornerRadius: 6, style: .continuous)
+                                        .strokeBorder(.primary.opacity(0.12), lineWidth: 0.5)
+                                }
+                        }
+                    }
+                }
             } header: {
                 HStack {
                     Text("settings.support")
@@ -111,6 +133,13 @@ struct Settings: View {
                 Link(destination: URL(string: "https://github.com/mudkipme/MoeMemos/issues")!) {
                     Label("settings.report", systemImage: "smallcircle.filled.circle")
                 }
+                Link(destination: URL(string: "https://carmel.works")!) {
+                    Label {
+                        Text(verbatim: "Carmel Works")
+                    } icon: {
+                        Image(systemName: "sparkles")
+                    }
+                }
             } header: {
                 Text("settings.about")
             } footer: {
@@ -118,6 +147,7 @@ struct Settings: View {
             }
         }
         .onAppear {
+            currentIcon = AlternateAppIcon(alternateIconName: UIApplication.shared.alternateIconName)
             supportPurchaseStore.prepareIfNeeded()
             appLockManager.refreshBiometry()
         }
