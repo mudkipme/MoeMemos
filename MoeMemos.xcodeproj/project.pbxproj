@@ -33,6 +33,7 @@
 		193938DC29CF682D0027939F /* MemoCardContent.swift in Sources */ = {isa = PBXBuildFile; fileRef = 193938DB29CF682D0027939F /* MemoCardContent.swift */; };
 		193AA89B28CCD34A00FF7EB6 /* Resources.swift in Sources */ = {isa = PBXBuildFile; fileRef = 193AA89A28CCD34A00FF7EB6 /* Resources.swift */; };
 		193DE92328C5E267002651E0 /* Settings.swift in Sources */ = {isa = PBXBuildFile; fileRef = 193DE92228C5E267002651E0 /* Settings.swift */; };
+		2D8E4A112F90100100A1B2C4 /* AppLockView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2D8E4A102F90100100A1B2C4 /* AppLockView.swift */; };
 		193DE93028C65104002651E0 /* MemosViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 193DE92F28C65104002651E0 /* MemosViewModel.swift */; };
 		1948CCAD2996B3FA00AB1986 /* Localizable.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = 1948CCAF2996B3FA00AB1986 /* Localizable.xcstrings */; };
 		194B273128C3973400A48675 /* MoeMemosApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 194B273028C3973400A48675 /* MoeMemosApp.swift */; };
@@ -154,6 +155,7 @@
 		193938DB29CF682D0027939F /* MemoCardContent.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MemoCardContent.swift; sourceTree = "<group>"; };
 		193AA89A28CCD34A00FF7EB6 /* Resources.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Resources.swift; sourceTree = "<group>"; };
 		193DE92228C5E267002651E0 /* Settings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Settings.swift; sourceTree = "<group>"; };
+		2D8E4A102F90100100A1B2C4 /* AppLockView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppLockView.swift; sourceTree = "<group>"; };
 		193DE92F28C65104002651E0 /* MemosViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MemosViewModel.swift; sourceTree = "<group>"; };
 		193F04E129CCBA320010E3BF /* Base */ = {isa = PBXFileReference; lastKnownFileType = file.storyboard; name = Base; path = Base.lproj/MainInterface.storyboard; sourceTree = "<group>"; };
 		1948CCAF2996B3FA00AB1986 /* Localizable.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = Localizable.xcstrings; sourceTree = "<group>"; };
@@ -401,6 +403,7 @@
 		19F31BF828C3E286000C5207 /* Views */ = {
 			isa = PBXGroup;
 			children = (
+				2D8E4A102F90100100A1B2C4 /* AppLockView.swift */,
 				1919FBE229CF6BDD00FEF570 /* ArchivedMemoCard.swift */,
 				192DF0F228C78BAD0077E785 /* ArchivedMemosList.swift */,
 				194B273228C3973400A48675 /* ContentView.swift */,
@@ -656,6 +659,7 @@
 				199A657B28C474BA00C39994 /* Color.swift in Sources */,
 				199A657D28C4761100C39994 /* Usage.swift in Sources */,
 				193DE92328C5E267002651E0 /* Settings.swift in Sources */,
+				2D8E4A112F90100100A1B2C4 /* AppLockView.swift in Sources */,
 				197123032CEBB96E00CEEECC /* AppShortcuts.swift in Sources */,
 				197A4D3329599C300027427E /* MemoCardImageView.swift in Sources */,
 				19F81CDE2CEDA6DB00728439 /* AppOpenIntent.swift in Sources */,
@@ -939,6 +943,7 @@
 				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.productivity";
 				INFOPLIST_KEY_NSCameraUsageDescription = "Capture photos and attach to memos";
+				INFOPLIST_KEY_NSFaceIDUsageDescription = "Unlock MoeMemos with Face ID.";
 				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "Your location is used only when you choose to attach your current location to a memo.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
@@ -980,6 +985,7 @@
 				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.productivity";
 				INFOPLIST_KEY_NSCameraUsageDescription = "Capture photos and attach to memos";
+				INFOPLIST_KEY_NSFaceIDUsageDescription = "Unlock MoeMemos with Face ID.";
 				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "Your location is used only when you choose to attach your current location to a memo.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
