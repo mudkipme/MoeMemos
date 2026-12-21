@@ -45,6 +45,18 @@ final class MemoLocationAPITests: XCTestCase {
         XCTAssertNil(contentBody?["location"])
     }
 
+    func testUpdateMemoWithCreatedAtIncludesCreateTimeMask() async throws {
+        let transport = LocationTransport()
+        let service: any RemoteService = MemosV1Service(hostURL: URL(string: "https://memos.example")!, accessToken: nil, userId: "1", transport: transport)
+        let customDate = Date(timeIntervalSince1970: 1_700_000_000)
+        _ = try await service.updateMemo(remoteId: "memos/one", content: nil, resources: nil, visibility: nil,
+                                         tags: nil, pinned: nil, createdAt: customDate, updatedAt: nil, location: nil)
+        let updatePath = await transport.path
+        XCTAssertEqual(mask(updatePath), ["update_time", "create_time"])
+        let body = try JSONSerialization.jsonObject(with: await transport.body) as? [String: Any]
+        XCTAssertNotNil(body?["createTime"])
+    }
+
     func testServerProtoDefaultsPreserveZeroCoordinates() throws {
         let payload = Data(#"{"content":"Origin","location":{"placeholder":""}}"#.utf8)
         let memo = try JSONDecoder().decode(Components.Schemas.Memo.self, from: payload).toMemo(host: URL(string: "https://memos.example")!)

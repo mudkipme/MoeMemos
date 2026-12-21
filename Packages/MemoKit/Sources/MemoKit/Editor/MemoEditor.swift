@@ -32,6 +32,7 @@ public struct MemoEditor: View {
     @State private var showingImagePicker = false
     @State private var showingDocumentScanner = false
     @State private var showingFilePicker = false
+    @State private var showingDatePicker = false
     @State private var showingLocationPicker = false
     @State private var showingJournalingSuggestionsPicker = false
     @State private var submitError: Error?
@@ -54,7 +55,7 @@ public struct MemoEditor: View {
     }
 
     private var currentDraft: MemoDraft {
-        MemoDraft(text: text, visibility: viewModel.visibility, resourceIDs: viewModel.resourceList.map(\.id), location: viewModel.location)
+        MemoDraft(text: text, visibility: viewModel.visibility, resourceIDs: viewModel.resourceList.map(\.id), createdAt: viewModel.createdAt, location: viewModel.location)
     }
 
     private var isCurrentAccount: Bool {
@@ -80,12 +81,14 @@ public struct MemoEditor: View {
             text: memo?.content ?? "",
             visibility: memo?.visibility ?? accountManager.currentUser?.defaultVisibility ?? .private,
             resourceIDs: resources.map(\.id),
+            createdAt: memo?.createdAt,
             location: memo?.location
         )
         let savedDraft = store.load(defaultVisibility: original.visibility)
         let restored = savedDraft ?? original
         text = restored.text
         viewModel.visibility = restored.visibility
+        viewModel.createdAt = restored.createdAt
         viewModel.location = restored.location
         viewModel.resourceList = restored.resourceIDs.compactMap { id in
             guard let resource = service?.resource(id: id),
@@ -195,9 +198,13 @@ public struct MemoEditor: View {
         ZStack(alignment: .bottom) {
             VStack(alignment: .leading) {
                 if !usesCompactPhoneLayout {
-                    privacyMenu
-                        .disabled(isSaving || !isCurrentAccount)
-                        .padding(.horizontal)
+                    HStack(spacing: 8) {
+                        privacyMenu
+                        dateButton(compact: false)
+                        Spacer(minLength: 0)
+                    }
+                    .disabled(isSaving || !isCurrentAccount)
+                    .padding(.horizontal)
                 }
                 TextView(
                     text: $text, selection: $selection, isFocused: $focused,
@@ -264,10 +271,13 @@ public struct MemoEditor: View {
                     toolbar()
                         .disabled(isBusy || !isCurrentAccount)
                     if usesCompactPhoneLayout {
-                        privacyMenu
-                            .disabled(isSaving || !isCurrentAccount)
-                            .frame(minHeight: 44)
-                            .padding(.trailing)
+                        HStack(spacing: 8) {
+                            dateButton(compact: true)
+                            privacyMenu
+                        }
+                        .disabled(isSaving || !isCurrentAccount)
+                        .frame(minHeight: 44)
+                        .padding(.trailing)
                     }
                 }
             }
@@ -333,6 +343,18 @@ public struct MemoEditor: View {
                 }
             }
             .prioritizeVisibility()
+        }
+        .sheet(isPresented: $showingDatePicker) {
+            MemoDatePicker(
+                date: viewModel.createdAt ?? memo?.createdAt ?? .now,
+                onReset: memo == nil && viewModel.createdAt != nil ? {
+                    guard isCurrentAccount, !isBusy else { return }
+                    viewModel.createdAt = nil
+                } : nil
+            ) { date in
+                guard isCurrentAccount, !isBusy else { return }
+                viewModel.createdAt = date
+            }
         }
         .sheet(isPresented: $showingLocationPicker) {
             MemoLocationPicker(location: viewModel.location) { location in
@@ -549,9 +571,10 @@ public struct MemoEditor: View {
         do {
             let resourceIds = viewModel.resourceList.map(\.id)
             if let memo = memo {
-                try await actions.editMemo(memo.id, text, viewModel.visibility, resourceIds, tags, viewModel.location)
+                let updatedCreatedAt = viewModel.createdAt == memo.createdAt ? nil : viewModel.createdAt
+                try await actions.editMemo(memo.id, text, viewModel.visibility, resourceIds, tags, updatedCreatedAt, viewModel.location)
             } else {
-                try await actions.createMemo(text, viewModel.visibility, resourceIds, tags, viewModel.location)
+                try await actions.createMemo(text, viewModel.visibility, resourceIds, tags, viewModel.createdAt, viewModel.location)
             }
             finished = true
             draftStore?.clear()
@@ -564,6 +587,43 @@ public struct MemoEditor: View {
             submitError = error
             showingErrorToast = true
         }
+    }
+
+    private var isCustomCreatedAt: Bool {
+        if let memo {
+            return viewModel.createdAt != memo.createdAt
+        }
+        return viewModel.createdAt != nil
+    }
+
+    @ViewBuilder
+    private func dateButton(compact: Bool) -> some View {
+        let formattedDate = viewModel.createdAt?.formatted(date: .abbreviated, time: .shortened)
+        Button {
+            focused = false
+            showingDatePicker = true
+        } label: {
+            Group {
+                if compact {
+                    Image(systemName: "calendar")
+                } else if let formattedDate {
+                    Label(formattedDate, systemImage: "calendar")
+                } else {
+                    Label("input.time.now", systemImage: "calendar")
+                }
+            }
+            .lineLimit(1)
+            .font(.footnote)
+            .padding(4)
+            .foregroundStyle(isCustomCreatedAt ? Color.green : Color.secondary)
+            .overlay(
+                RoundedRectangle(cornerRadius: 8)
+                    .stroke(isCustomCreatedAt ? Color.green : Color.secondary.opacity(0.5), lineWidth: 1)
+            )
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(Text("input.time"))
+        .accessibilityValue(formattedDate.map(Text.init) ?? Text("input.time.now"))
     }
 
     private var privacyMenu: some View {

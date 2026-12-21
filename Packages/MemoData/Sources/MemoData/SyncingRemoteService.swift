@@ -99,7 +99,7 @@ final class SyncingRemoteService: Service, SyncableService, PendingOperationsSer
 
     var supportsMemoLocations: Bool { remote.supportsMemoLocations }
 
-    func createMemo(content: String, visibility: MemoVisibility?, resources: [PersistentIdentifier], tags: [String]?, location: MemoLocation? = nil) async throws -> StoredMemo {
+    func createMemo(content: String, visibility: MemoVisibility?, resources: [PersistentIdentifier], tags: [String]?, createdAt: Date? = nil, location: MemoLocation? = nil) async throws -> StoredMemo {
         if location != nil && !supportsMemoLocations { throw MoeMemosError.locationUnsupported }
         if let location, !location.isValid { throw MoeMemosError.invalidParams }
         let now = Date()
@@ -109,7 +109,7 @@ final class SyncingRemoteService: Service, SyncableService, PendingOperationsSer
             pinned: false,
             rowStatus: .normal,
             visibility: visibility ?? store.fetchUser()?.defaultVisibility ?? .private,
-            createdAt: now,
+            createdAt: createdAt ?? now,
             updatedAt: now,
             softDeleted: false,
             syncState: .pendingCreate,
@@ -147,13 +147,14 @@ final class SyncingRemoteService: Service, SyncableService, PendingOperationsSer
         return stored
     }
 
-    func updateMemo(id: PersistentIdentifier, content: String?, resources: [PersistentIdentifier]?, visibility: MemoVisibility?, tags: [String]?, pinned: Bool?, location: MemoLocationUpdate? = nil) async throws -> StoredMemo {
+    func updateMemo(id: PersistentIdentifier, content: String?, resources: [PersistentIdentifier]?, visibility: MemoVisibility?, tags: [String]?, pinned: Bool?, createdAt: Date? = nil, location: MemoLocationUpdate? = nil) async throws -> StoredMemo {
         if location != nil && !supportsMemoLocations { throw MoeMemosError.locationUnsupported }
         if let value = location?.location, !value.isValid { throw MoeMemosError.invalidParams }
         guard let stored = store.fetchMemo(id: id) else { throw MoeMemosError.invalidParams }
 
         if let content { stored.content = content }
         if let visibility { stored.visibility = visibility }
+        if let createdAt { stored.createdAt = createdAt }
         if let location { stored.location = location.location }
         if let pinned { stored.pinned = pinned }
 
@@ -728,7 +729,12 @@ final class SyncingRemoteService: Service, SyncableService, PendingOperationsSer
         guard local.content == remote.content else { return false }
         guard local.pinned == remote.pinned else { return false }
         guard local.visibility == remote.visibility else { return false }
+        guard sameTimestampSecond(local.createdAt, remote.createdAt) else { return false }
         return resourceSignature(local.resources) == resourceSignature(remote.resources)
+    }
+
+    private func sameTimestampSecond(_ lhs: Date, _ rhs: Date) -> Bool {
+        Int64(floor(lhs.timeIntervalSince1970)) == Int64(floor(rhs.timeIntervalSince1970))
     }
 
     private func resourceSignature(_ resources: [Resource]) -> [String] {
@@ -852,6 +858,7 @@ final class SyncingRemoteService: Service, SyncableService, PendingOperationsSer
                 visibility: nil,
                 tags: nil,
                 pinned: desiredPinned,
+                createdAt: nil,
                 updatedAt: desiredUpdatedAt,
                 location: nil
             )
@@ -905,6 +912,7 @@ final class SyncingRemoteService: Service, SyncableService, PendingOperationsSer
             visibility: memo.visibility,
             tags: tags,
             pinned: memo.pinned,
+            createdAt: local.createdAt,
             updatedAt: local.updatedAt,
             location: supportsMemoLocations ? memo.location.map(MemoLocationUpdate.set) ?? .remove : nil
         )

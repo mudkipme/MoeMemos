@@ -31,7 +31,7 @@ public extension ResourcePresentable {
 
 public extension MemoPresentable {
     func renderTime(now: Date = .now) -> String {
-        if (Calendar.current.dateComponents([.day], from: createdAt, to: now).day ?? 0) > 7 {
+        if abs(Calendar.current.dateComponents([.day], from: createdAt, to: now).day ?? 0) > 7 {
             let formatter = DateFormatter()
             formatter.dateStyle = .long
             formatter.timeStyle = .short

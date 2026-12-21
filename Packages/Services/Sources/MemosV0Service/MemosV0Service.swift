@@ -111,7 +111,7 @@ public final class MemosV0Service: RemoteService {
         let resp = try await normalizeClientError {
             try await client.createMemo(body: .json(.init(
                 content: content,
-                createdTs: createdAt.map { Int($0.timeIntervalSince1970) },
+                createdTs: createdAt.map { Int(floor($0.timeIntervalSince1970)) },
                 resourceIdList: resources.compactMap { if let remoteId = $0.remoteId { return Int(remoteId) } else { return nil } },
                 visibility: memosVisibility
             )))
@@ -133,6 +133,7 @@ public final class MemosV0Service: RemoteService {
         visibility: MemoVisibility?,
         tags: [String]?,
         pinned: Bool?,
+        createdAt: Date? = nil,
         updatedAt: Date?,
         location: MemoLocationUpdate? = nil
     ) async throws -> Memo {
@@ -148,7 +149,7 @@ public final class MemosV0Service: RemoteService {
             memo?.pinned = pinned
         }
         
-        if let content = content {
+        if content != nil || resources != nil || visibility != nil || createdAt != nil {
             var memosVisibility: MemosV0Visibility? = nil
             if let visibility = visibility {
                 memosVisibility = .init(memoVisibility: visibility)
@@ -156,8 +157,9 @@ public final class MemosV0Service: RemoteService {
             let resp = try await normalizeClientError {
                 try await client.updateMemo(path: .init(memoId: id), body: .json(.init(
                     content: content,
+                    createdTs: createdAt.map { Int(floor($0.timeIntervalSince1970)) },
                     resourceIdList: resources?.compactMap { if let remoteId = $0.remoteId { return Int(remoteId) } else { return nil } },
-                    updatedTs: updatedAt.map { Int($0.timeIntervalSince1970) },
+                    updatedTs: updatedAt.map { Int(floor($0.timeIntervalSince1970)) },
                     visibility: memosVisibility
                 )))
             }

@@ -31,6 +31,7 @@ public protocol RemoteService: Sendable {
         visibility: MemoVisibility?,
         tags: [String]?,
         pinned: Bool?,
+        createdAt: Date?,
         updatedAt: Date?,
         location: MemoLocationUpdate?
     ) async throws -> Memo
@@ -62,8 +63,8 @@ public protocol Service: Sendable {
     func listArchivedMemos() async throws -> [StoredMemo]
     func memo(id: PersistentIdentifier) -> StoredMemo?
 
-    func createMemo(content: String, visibility: MemoVisibility?, resources: [PersistentIdentifier], tags: [String]?, location: MemoLocation?) async throws -> StoredMemo
-    func updateMemo(id: PersistentIdentifier, content: String?, resources: [PersistentIdentifier]?, visibility: MemoVisibility?, tags: [String]?, pinned: Bool?, location: MemoLocationUpdate?) async throws -> StoredMemo
+    func createMemo(content: String, visibility: MemoVisibility?, resources: [PersistentIdentifier], tags: [String]?, createdAt: Date?, location: MemoLocation?) async throws -> StoredMemo
+    func updateMemo(id: PersistentIdentifier, content: String?, resources: [PersistentIdentifier]?, visibility: MemoVisibility?, tags: [String]?, pinned: Bool?, createdAt: Date?, location: MemoLocationUpdate?) async throws -> StoredMemo
     func deleteMemo(id: PersistentIdentifier) async throws
     func archiveMemo(id: PersistentIdentifier) async throws
     func restoreMemo(id: PersistentIdentifier) async throws
@@ -168,19 +169,19 @@ public extension RemoteService {
         try await createMemo(content: content, visibility: visibility, resources: resources, tags: tags, createdAt: createdAt, updatedAt: updatedAt, location: nil)
     }
 
-    func updateMemo(remoteId: String, content: String?, resources: [Resource]?, visibility: MemoVisibility?, tags: [String]?, pinned: Bool?, updatedAt: Date?) async throws -> Memo {
-        try await updateMemo(remoteId: remoteId, content: content, resources: resources, visibility: visibility, tags: tags, pinned: pinned, updatedAt: updatedAt, location: nil)
+    func updateMemo(remoteId: String, content: String?, resources: [Resource]?, visibility: MemoVisibility?, tags: [String]?, pinned: Bool?, updatedAt: Date?, location: MemoLocationUpdate? = nil) async throws -> Memo {
+        try await updateMemo(remoteId: remoteId, content: content, resources: resources, visibility: visibility, tags: tags, pinned: pinned, createdAt: nil, updatedAt: updatedAt, location: location)
     }
 }
 
 public extension Service {
     var supportsMemoLocations: Bool { true }
 
-    func createMemo(content: String, visibility: MemoVisibility?, resources: [PersistentIdentifier], tags: [String]?) async throws -> StoredMemo {
-        try await createMemo(content: content, visibility: visibility, resources: resources, tags: tags, location: nil)
+    func createMemo(content: String, visibility: MemoVisibility?, resources: [PersistentIdentifier], tags: [String]?, location: MemoLocation? = nil) async throws -> StoredMemo {
+        try await createMemo(content: content, visibility: visibility, resources: resources, tags: tags, createdAt: nil, location: location)
     }
 
-    func updateMemo(id: PersistentIdentifier, content: String?, resources: [PersistentIdentifier]?, visibility: MemoVisibility?, tags: [String]?, pinned: Bool?) async throws -> StoredMemo {
-        try await updateMemo(id: id, content: content, resources: resources, visibility: visibility, tags: tags, pinned: pinned, location: nil)
+    func updateMemo(id: PersistentIdentifier, content: String?, resources: [PersistentIdentifier]?, visibility: MemoVisibility?, tags: [String]?, pinned: Bool?, location: MemoLocationUpdate? = nil) async throws -> StoredMemo {
+        try await updateMemo(id: id, content: content, resources: resources, visibility: visibility, tags: tags, pinned: pinned, createdAt: nil, location: location)
     }
 }

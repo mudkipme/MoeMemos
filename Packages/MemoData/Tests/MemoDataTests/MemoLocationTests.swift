@@ -149,12 +149,13 @@ private final class LocationRemote: RemoteService {
         memos.append(memo)
         return memo
     }
-    func updateMemo(remoteId: String, content: String?, resources: [Resource]?, visibility: MemoVisibility?, tags: [String]?, pinned: Bool?, updatedAt: Date?, location: MemoLocationUpdate?) async throws -> Memo {
+    func updateMemo(remoteId: String, content: String?, resources: [Resource]?, visibility: MemoVisibility?, tags: [String]?, pinned: Bool?, createdAt: Date?, updatedAt: Date?, location: MemoLocationUpdate?) async throws -> Memo {
         try checkConnection()
         guard let index = memos.firstIndex(where: { $0.remoteId == remoteId }) else { throw MoeMemosError.invalidParams }
         if let content { memos[index].content = content }
         if let visibility { memos[index].visibility = visibility }
         if let pinned { memos[index].pinned = pinned }
+        if let createdAt { memos[index].createdAt = createdAt }
         if let resources { memos[index].resources = resources }
         if let location { memos[index].location = location.location }
         memos[index].updatedAt = updatedAt ?? .now
