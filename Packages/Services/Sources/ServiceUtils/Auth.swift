@@ -31,10 +31,35 @@ public struct AccessTokenAuthenticationMiddleware: ClientMiddleware {
     }
 }
 
+private func effectivePort(for url: URL) -> Int? {
+    if let port = url.port {
+        return port
+    }
+    switch url.scheme?.lowercased() {
+    case "http":
+        return 80
+    case "https":
+        return 443
+    default:
+        return nil
+    }
+}
+
+private func matchesOrigin(_ url: URL?, hostURL: URL) -> Bool {
+    guard let url,
+          let host = url.host?.lowercased(),
+          let expectedHost = hostURL.host?.lowercased(),
+          host == expectedHost else {
+        return false
+    }
+    return url.scheme?.lowercased() == hostURL.scheme?.lowercased()
+        && effectivePort(for: url) == effectivePort(for: hostURL)
+}
+
 public func rawAccessTokenMiddlware(hostURL: URL, accessToken: String?) -> @Sendable (URLRequest) async throws -> URLRequest {
     return { request in
         var request = request
-        if let accessToken = accessToken, !accessToken.isEmpty && request.url?.host == hostURL.host {
+        if let accessToken = accessToken, !accessToken.isEmpty && matchesOrigin(request.url, hostURL: hostURL) {
             request.setValue("Bearer \(accessToken)", forHTTPHeaderField: "Authorization")
         }
         return request

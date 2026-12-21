@@ -22,6 +22,16 @@ public enum Account: Codable, Sendable {
             return "memos:\(host):\(id)"
         }
     }
+
+    public var hostURL: URL? {
+        switch self {
+        case .local:
+            return nil
+        case let .memosV0(host: host, id: _, accessToken: _),
+             let .memosV1(host: host, id: _, accessToken: _):
+            return URL(string: host)
+        }
+    }
 }
 
 extension Account: Equatable {

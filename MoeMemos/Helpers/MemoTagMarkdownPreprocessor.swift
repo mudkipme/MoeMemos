@@ -5,6 +5,9 @@ enum MemoTagMarkdownPreprocessor {
     private static let tagLinkScheme = "moememos"
     private static let tagLinkHost = "tag"
     private static let tagNameQueryItem = "name"
+    static let relativeImageScheme = "moememos-image"
+    private static let relativeImageHost = "relative"
+    private static let relativeImageSourceQueryItem = "source"
     private static let allowedTagCharacters: CharacterSet = {
         var set = CharacterSet.alphanumerics
         set.insert(charactersIn: "/_-")
@@ -42,6 +45,33 @@ enum MemoTagMarkdownPreprocessor {
         }
 
         return tagName
+    }
+
+    static func relativeImageSource(from url: URL) -> String? {
+        guard url.scheme?.lowercased() == relativeImageScheme,
+              url.host()?.lowercased() == relativeImageHost else {
+            return nil
+        }
+
+        let components = URLComponents(url: url, resolvingAgainstBaseURL: false)
+        guard
+            let source = components?.queryItems?.first(where: { $0.name == relativeImageSourceQueryItem })?.value,
+            !source.isEmpty
+        else {
+            return nil
+        }
+
+        return source
+    }
+
+    fileprivate static func relativeImageDestination(for source: String) -> String {
+        var components = URLComponents()
+        components.scheme = relativeImageScheme
+        components.host = relativeImageHost
+        components.queryItems = [
+            URLQueryItem(name: relativeImageSourceQueryItem, value: source),
+        ]
+        return components.string ?? source
     }
 
     fileprivate static func tagLinkDestination(for tagName: String) -> String {
@@ -140,7 +170,29 @@ private struct TagLinkDisplayRewriter: MarkupRewriter {
             return rewriteText(text.string)
         }
 
-        if markup is Link || markup is InlineCode || markup is CodeBlock || markup is InlineHTML || markup is HTMLBlock || markup is Image {
+        if var image = markup as? Image {
+            if let source = image.source, !source.isEmpty, URL(string: source)?.scheme == nil {
+                image.source = MemoTagMarkdownPreprocessor.relativeImageDestination(for: source)
+            }
+            return [image]
+        }
+
+        if let link = markup as? Link {
+            guard link.childCount > 0 else {
+                return [link]
+            }
+            let children = link.children.map { child -> Markup in
+                if var image = child as? Image,
+                   let source = image.source, !source.isEmpty, URL(string: source)?.scheme == nil {
+                    image.source = MemoTagMarkdownPreprocessor.relativeImageDestination(for: source)
+                    return image
+                }
+                return child
+            }
+            return [link.withUncheckedChildren(children)]
+        }
+
+        if markup is InlineCode || markup is CodeBlock || markup is InlineHTML || markup is HTMLBlock {
             return [markup]
         }
 
@@ -196,6 +248,15 @@ private struct TagLinkRestoreRewriter: MarkupRewriter {
     private mutating func rewriteMarkup(_ markup: Markup) -> [Markup] {
         if let link = markup as? Link, let tagName = MemoTagMarkdownPreprocessor.tagName(from: link.destination) {
             return [Text("#\(tagName)")]
+        }
+
+        if var image = markup as? Image {
+            if let source = image.source,
+               let url = URL(string: source),
+               let original = MemoTagMarkdownPreprocessor.relativeImageSource(from: url) {
+                image.source = original
+            }
+            return [image]
         }
 
         if markup is InlineCode || markup is CodeBlock || markup is InlineHTML || markup is HTMLBlock {

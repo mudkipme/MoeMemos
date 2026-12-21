@@ -126,12 +126,18 @@ public func download(urlSession: URLSession, url: URL, mimeType: String? = nil, 
     
     let (tmpURL, response) = try await urlSession.download(for: request)
     guard let response = response as? HTTPURLResponse else {
+        try? FileManager.default.removeItem(at: tmpURL)
         throw MoeMemosError.unknown
     }
     if response.statusCode < 200 || response.statusCode >= 300 {
+        try? FileManager.default.removeItem(at: tmpURL)
         throw MoeMemosError.invalidStatusCode(response.statusCode, url.absoluteString)
     }
     
-    try FileManager.default.moveItem(at: tmpURL, to: downloadDestination)
+    do {
+        try FileManager.default.moveItem(at: tmpURL, to: downloadDestination)
+    } catch CocoaError.fileWriteFileExists {
+        try? FileManager.default.removeItem(at: tmpURL)
+    }
     return downloadDestination
 }
