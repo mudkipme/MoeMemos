@@ -20,6 +20,7 @@ struct ContentView: View {
     @Environment(AccountManager.self) private var accountManager: AccountManager
     @Environment(MemosViewModel.self) private var memosViewModel: MemosViewModel
     @Environment(AppPath.self) private var appPath: AppPath
+    @Environment(AppLockManager.self) private var appLockManager: AppLockManager
     @Environment(AppInfo.self) private var appInfo: AppInfo
     @State private var selection: Route? = .memos
     @State private var showingWhatsNew = false
@@ -56,6 +57,11 @@ struct ContentView: View {
                     try? await memosViewModel.loadTags()
                 }
             }
+            .onChange(of: appLockManager.isLocked) { _, isLocked in
+                if !isLocked {
+                    presentWhatsNewIfNeeded()
+                }
+            }
             .modelContext(appInfo.modelContext)
             .withSheetDestinations(sheetDestinations: $appPath.presentedSheet)
             .sheet(isPresented: $showingWhatsNew) {
@@ -89,6 +95,9 @@ struct ContentView: View {
     }
 
     private func presentWhatsNewIfNeeded() {
+        guard !appLockManager.isLockScreenVisible else {
+            return
+        }
         guard accountManager.currentAccount != nil else {
             return
         }

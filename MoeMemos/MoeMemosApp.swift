@@ -71,16 +71,70 @@ final class AppDelegate: NSObject, UIApplicationDelegate {
     }
 }
 
+@MainActor
 final class SceneDelegate: NSObject, UIWindowSceneDelegate {
+    private weak var windowScene: UIWindowScene?
+    private var lockWindow: UIWindow?
+    private var coverStateObserverID: UUID?
+
+    private var appLockManager: AppLockManager {
+        Container.shared.appLockManager()
+    }
+
     func scene(
         _ scene: UIScene,
         willConnectTo session: UISceneSession,
         options connectionOptions: UIScene.ConnectionOptions
     ) {
+        if let windowScene = scene as? UIWindowScene {
+            self.windowScene = windowScene
+            coverStateObserverID = appLockManager.addCoverStateObserver { [weak self] in
+                self?.syncLockWindow()
+            }
+            syncLockWindow()
+        }
+
         guard let shortcutItem = connectionOptions.shortcutItem else {
             return
         }
         _ = AppShortcutAction.handle(shortcutItem)
+    }
+
+    func sceneDidDisconnect(_ scene: UIScene) {
+        if let id = coverStateObserverID {
+            appLockManager.removeCoverStateObserver(id)
+            coverStateObserverID = nil
+        }
+        lockWindow?.isHidden = true
+        lockWindow = nil
+        windowScene = nil
+    }
+
+    func sceneDidBecomeActive(_ scene: UIScene) {
+        appLockManager.handleSceneDidBecomeActive(
+            unlockReason: NSLocalizedString("settings.app-lock.reason.unlock", comment: "")
+        )
+        syncLockWindow()
+    }
+
+    func sceneWillResignActive(_ scene: UIScene) {
+        let hasOtherActiveScene = UIApplication.shared.connectedScenes.contains {
+            $0 !== scene && $0.activationState == .foregroundActive
+        }
+        if !hasOtherActiveScene {
+            appLockManager.handleSceneWillResignActive()
+        }
+        syncLockWindow()
+    }
+
+    func sceneDidEnterBackground(_ scene: UIScene) {
+        let hasForegroundScene = UIApplication.shared.connectedScenes.contains {
+            $0 !== scene && ($0.activationState == .foregroundActive || $0.activationState == .foregroundInactive)
+        }
+        if !hasForegroundScene {
+            appLockManager.handleSceneDidEnterBackground()
+        }
+        syncLockWindow()
     }
 
     func windowScene(
@@ -89,6 +143,56 @@ final class SceneDelegate: NSObject, UIWindowSceneDelegate {
         completionHandler: @escaping (Bool) -> Void
     ) {
         completionHandler(AppShortcutAction.handle(shortcutItem))
+    }
+
+    private func syncLockWindow() {
+        guard let windowScene else { return }
+
+        if appLockManager.shouldCoverContent {
+            let window = ensureLockWindow(in: windowScene)
+            for existingWindow in windowScene.windows where existingWindow !== window {
+                existingWindow.accessibilityElementsHidden = true
+                if appLockManager.isLocked {
+                    existingWindow.endEditing(true)
+                }
+            }
+            if appLockManager.isLocked {
+                if window.isHidden || (!window.isKeyWindow && !appLockManager.isAuthenticating) {
+                    window.makeKeyAndVisible()
+                }
+            } else if window.isHidden {
+                window.isHidden = false
+            }
+        } else {
+            for existingWindow in windowScene.windows where existingWindow !== lockWindow {
+                existingWindow.accessibilityElementsHidden = false
+            }
+            if let lockWindow, !lockWindow.isHidden {
+                lockWindow.isHidden = true
+                windowScene.windows
+                    .first { $0 !== lockWindow && !$0.isHidden }?
+                    .makeKey()
+            }
+        }
+    }
+
+    private func ensureLockWindow(in windowScene: UIWindowScene) -> UIWindow {
+        if let lockWindow {
+            return lockWindow
+        }
+        let window = UIWindow(windowScene: windowScene)
+        window.windowLevel = .alert + 1
+        window.backgroundColor = .clear
+        window.accessibilityViewIsModal = true
+        let hostingController = UIHostingController(
+            rootView: AppLockOverlayView()
+                .tint(.green)
+                .environment(appLockManager)
+        )
+        hostingController.view.backgroundColor = .clear
+        window.rootViewController = hostingController
+        lockWindow = window
+        return window
     }
 }
 
@@ -99,6 +203,7 @@ struct MoeMemosApp: App {
     @Injected(\.appInfo) private var appInfo
     @Injected(\.accountManager) private var accountManager
     @Injected(\.appPath) private var appPath
+    private let appLockManager = Container.shared.appLockManager()
     @Environment(\.scenePhase) private var scenePhase
 
     init() {
@@ -170,18 +275,19 @@ struct MoeMemosApp: App {
         .commands {
             CommandGroup(replacing: .newItem) {
                 Button("input.compose") {
-                    guard accountManager.currentAccount != nil, !appPath.isModalPresented else { return }
+                    guard !appLockManager.shouldCoverContent, accountManager.currentAccount != nil, !appPath.isModalPresented else { return }
                     appPath.presentedSheet = .newMemo
                 }
                 .keyboardShortcut("n", modifiers: .command)
-                .disabled(accountManager.currentAccount == nil || appPath.isModalPresented)
+                .disabled(appLockManager.shouldCoverContent || accountManager.currentAccount == nil || appPath.isModalPresented)
             }
             CommandGroup(after: .textEditing) {
                 Button("search") {
+                    guard !appLockManager.shouldCoverContent else { return }
                     appPath.triggerSearch()
                 }
                 .keyboardShortcut("f", modifiers: .command)
-                .disabled(!appPath.canSearch)
+                .disabled(appLockManager.shouldCoverContent || !appPath.canSearch)
             }
         }
     }

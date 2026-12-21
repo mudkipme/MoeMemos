@@ -9,16 +9,39 @@ import MemoData
 import SwiftUI
 import Models
 import Account
+import Env
 
 struct Settings: View {
     @Environment(AppInfo.self) var appInfo: AppInfo
     @Environment(AccountViewModel.self) var accountViewModel
+    @Environment(AppLockManager.self) private var appLockManager
     @State private var supportPurchaseStore = SupportPurchaseStore()
+    @State private var appLockErrorMessage: String?
 
     var body: some View {
         @Bindable var accountViewModel = accountViewModel
+        @Bindable var appLockManager = appLockManager
         List {
             AccountSectionView()
+
+            Section {
+                Toggle(isOn: appLockBinding) {
+                    Label(appLockManager.biometry.settingsToggleTitleKey, systemImage: appLockManager.biometry.systemImage)
+                }
+                .disabled(appLockManager.isAuthenticating)
+
+                if appLockManager.isEnabled {
+                    Picker(selection: $appLockManager.timeout) {
+                        ForEach(AppLockTimeout.allCases) { timeout in
+                            Text(timeout.localizedTitleKey).tag(timeout)
+                        }
+                    } label: {
+                        Label("settings.app-lock.timeout", systemImage: "timer")
+                    }
+                }
+            } header: {
+                Text("settings.security")
+            }
 
             Section {
                 if supportPurchaseStore.hasPurchased {
@@ -96,6 +119,7 @@ struct Settings: View {
         }
         .onAppear {
             supportPurchaseStore.prepareIfNeeded()
+            appLockManager.refreshBiometry()
         }
         .alert(
             "settings.support.error.title",
@@ -112,6 +136,44 @@ struct Settings: View {
         } message: {
             Text(supportPurchaseStore.errorMessage ?? "")
         }
+        .alert(
+            "settings.app-lock.error.title",
+            isPresented: Binding(
+                get: { appLockErrorMessage != nil },
+                set: { shouldShow in
+                    if !shouldShow {
+                        appLockErrorMessage = nil
+                    }
+                }
+            )
+        ) {
+            Button("common.ok", role: .cancel) {}
+        } message: {
+            Text(appLockErrorMessage ?? "")
+        }
         .navigationTitle("settings")
+    }
+
+    private var appLockBinding: Binding<Bool> {
+        Binding(
+            get: { appLockManager.isEnabled },
+            set: { newValue in
+                Task {
+                    let reasonKey = newValue ? "settings.app-lock.reason.enable" : "settings.app-lock.reason.disable"
+                    let result = await appLockManager.setEnabled(
+                        newValue,
+                        reason: NSLocalizedString(reasonKey, comment: "")
+                    )
+                    switch result {
+                    case .success, .cancelled:
+                        break
+                    case .unavailable:
+                        appLockErrorMessage = NSLocalizedString("settings.app-lock.error.unavailable", comment: "")
+                    case .failed(let message):
+                        appLockErrorMessage = message
+                    }
+                }
+            }
+        )
     }
 }

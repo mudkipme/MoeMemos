@@ -62,6 +62,7 @@ extension View {
             .environment(Container.shared.accountManager())
             .environment(Container.shared.appInfo())
             .environment(Container.shared.appPath())
+            .environment(Container.shared.appLockManager())
             .environment(Container.shared.memosViewModel())
     }
 
