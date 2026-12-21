@@ -63,7 +63,7 @@ struct MemoLocationPickerMap: UIViewRepresentable {
     }
 
     @MainActor
-    final class Coordinator: NSObject, @preconcurrency MKMapViewDelegate {
+    final class Coordinator: NSObject, MKMapViewDelegate {
         var parent: MemoLocationPickerMap
         var annotation: MKPointAnnotation?
         var appliedSelectionID: UUID?

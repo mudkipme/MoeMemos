@@ -10,7 +10,7 @@ let package = Package(
         .package(path: "../MemoData"),
         .package(path: "../DesignSystem"),
         .package(path: "../Env"),
-        .package(url: "https://github.com/hmlongco/Factory", from: "2.5.3")
+        .package(url: "https://github.com/hmlongco/Factory", from: "3.7.1")
     ],
     targets: [
         .target(name: "Account", dependencies: [
@@ -18,7 +18,7 @@ let package = Package(
                 .product(name: "MemoData", package: "MemoData"),
                 .product(name: "DesignSystem", package: "DesignSystem"),
                 .product(name: "Env", package: "Env"),
-                .product(name: "Factory", package: "Factory")
+                .product(name: "FactoryKit", package: "Factory")
         ]),
         .testTarget(name: "AccountTests", dependencies: ["Account"])
     ]

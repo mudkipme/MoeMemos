@@ -14,6 +14,7 @@ public struct ResourceCard: View {
     }
 
     @Environment(AccountManager.self) private var memosManager: AccountManager
+    @State private var actionError: Error?
     @State private var imagePreviewURL: URL?
     @State private var downloadedURL: URL?
 
@@ -46,6 +47,7 @@ public struct ResourceCard: View {
                     }
                 } catch {}
             }
+            .errorToast($actionError)
             .fullScreenCover(item: $imagePreviewURL) { url in
                 QuickLookPreview(selectedURL: url, urls: [url])
                     .edgesIgnoringSafeArea(.bottom)
@@ -82,7 +84,11 @@ public struct ResourceCard: View {
     func menu() -> some View {
         Button(role: .destructive, action: {
             Task {
-                try await resourceManager.deleteResource(id: resource.id)
+                do {
+                    try await resourceManager.deleteResource(id: resource.id)
+                } catch {
+                    actionError = error
+                }
             }
         }, label: {
             Label(resourceManager.removalLabel, systemImage: "trash")

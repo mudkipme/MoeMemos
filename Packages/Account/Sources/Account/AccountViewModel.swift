@@ -9,7 +9,7 @@ import MemoData
 import Foundation
 import SwiftData
 import Models
-import Factory
+import FactoryKit
 
 @MainActor
 @Observable public final class AccountViewModel: @unchecked Sendable {
@@ -70,7 +70,7 @@ import Factory
 public extension Container {
     @MainActor
     var accountViewModel: Factory<AccountViewModel> {
-        self { @MainActor in
+        self {
             AccountViewModel(currentContext: self.appInfo().modelContext, accountManager: self.accountManager())
         }.shared
     }

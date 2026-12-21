@@ -43,7 +43,9 @@ final class MemoDraftTests: XCTestCase {
     func testRestoresAttachmentOnlyDraftAndVisibility() throws {
         let container = try makeContainer()
         let resource = makeResource()
+        let otherResource = makeResource()
         container.mainContext.insert(resource)
+        container.mainContext.insert(otherResource)
         try container.mainContext.save()
 
         try withDefaults { defaults in
@@ -54,6 +56,7 @@ final class MemoDraftTests: XCTestCase {
             let restored = MemoDraftStore(defaults: defaults, accountKey: "test")
                 .load(defaultVisibility: .private)
             XCTAssertEqual(restored, draft)
+            XCTAssertNotEqual(restored, MemoDraft(text: "", visibility: .public, resourceIDs: [otherResource.id]))
             let id = try XCTUnwrap(restored?.resourceIDs.first)
             XCTAssertEqual((container.mainContext.model(for: id) as? StoredResource)?.filename, "photo.jpg")
         }

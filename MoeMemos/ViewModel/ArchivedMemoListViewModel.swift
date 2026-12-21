@@ -7,7 +7,7 @@
 
 import MemoData
 import Foundation
-import Factory
+import FactoryKit
 import Models
 import SwiftData
 

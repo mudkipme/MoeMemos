@@ -9,8 +9,7 @@ public struct Attachment: View {
     @Environment(AccountManager.self) private var memosManager: AccountManager
     @Environment(\.openURL) private var openURL
     @State private var downloadedURL: URL?
-    @State private var downloadError: Error?
-    @State private var showingErrorToast = false
+    @State private var actionError: Error?
     @State private var downloading = false
 
     public init(resource: any ResourcePresentable, resourceManager: (any ResourceManager)? = nil) {
@@ -38,8 +37,7 @@ public struct Attachment: View {
                         downloadedURL = try await memos.ensureLocalResourceFile(id: stored.id)
                     }
                 } catch {
-                    showingErrorToast = true
-                    downloadError = error
+                    actionError = error
                 }
                 downloading = false
             }
@@ -53,7 +51,7 @@ public struct Attachment: View {
         }
         .buttonStyle(BorderlessButtonStyle())
         .padding([.top, .bottom], 5)
-        .toast(isPresenting: $showingErrorToast, alertType: .systemImage("xmark.circle", downloadError?.localizedDescription))
+        .errorToast($actionError)
         .toast(isPresenting: $downloading, alertType: .loading)
         .fullScreenCover(item: $downloadedURL) { url in
             QuickLookPreview(selectedURL: url, urls: [url])
@@ -75,7 +73,11 @@ public struct Attachment: View {
         if let resourceManager, let storedResource = resource as? StoredResource {
             Button(role: .destructive, action: {
                 Task {
-                    try await resourceManager.deleteResource(id: storedResource.id)
+                    do {
+                        try await resourceManager.deleteResource(id: storedResource.id)
+                    } catch {
+                        actionError = error
+                    }
                 }
             }, label: {
                 Label(resourceManager.removalLabel, systemImage: "trash")

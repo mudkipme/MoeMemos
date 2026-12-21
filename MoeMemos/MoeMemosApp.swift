@@ -10,7 +10,7 @@ import MemoData
 import SwiftUI
 import Account
 import Models
-import Factory
+import FactoryKit
 import AppIntents
 import Env
 import SwiftData
@@ -97,25 +97,25 @@ final class SceneDelegate: NSObject, UIWindowSceneDelegate {
 struct MoeMemosApp: App {
     @UIApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
     @Injected(\.appInfo) private var appInfo
-    @Injected(\.accountViewModel) private var userState
     @Injected(\.accountManager) private var accountManager
     @Injected(\.appPath) private var appPath
-    @State private var memosViewModel = MemosViewModel()
     @Environment(\.scenePhase) private var scenePhase
 
     init() {
         MemoSpotlightIndex.shared.startObserving()
-        let accountManager = Container.shared.accountManager()
+
+        let accountManager = self.accountManager
         let accountViewModel = Container.shared.accountViewModel()
-        let appPath = Container.shared.appPath()
+        let appPath = self.appPath
+        let navigator = MemoNavigator { [appInfo] identifier in
+            try Self.navigateToMemo(identifier: identifier, accountManager: accountManager, appPath: appPath,
+                                    context: appInfo.modelContext)
+        }
 
         AppDependencyManager.shared.add(dependency: accountManager)
         AppDependencyManager.shared.add(dependency: accountViewModel)
         AppDependencyManager.shared.add(dependency: appPath)
-        AppDependencyManager.shared.add(dependency: MemoNavigator { identifier in
-            try Self.navigateToMemo(identifier: identifier, accountManager: accountManager, appPath: appPath,
-                                    context: Container.shared.appInfo().modelContext)
-        })
+        AppDependencyManager.shared.add(dependency: navigator)
 
         AppShortcuts.updateAppShortcutParameters()
     }

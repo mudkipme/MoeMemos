@@ -6,6 +6,7 @@
 //
 
 import SwiftUI
+import DesignSystem
 import UniformTypeIdentifiers
 import Models
 import SwiftData
@@ -16,6 +17,7 @@ struct ArchivedMemoCard: View {
     let archivedViewModel: ArchivedMemoListViewModel
 
     @Environment(MemosViewModel.self) private var memosViewModel: MemosViewModel
+    @State private var actionError: Error?
     @State private var showingDeleteConfirmation = false
 
     init(_ memo: StoredMemo, archivedViewModel: ArchivedMemoListViewModel) {
@@ -50,10 +52,15 @@ struct ArchivedMemoCard: View {
                 Label("memo.copy", systemImage: "doc.on.doc")
             }
         }
+        .errorToast($actionError)
         .confirmationDialog("memo.delete.confirm", isPresented: $showingDeleteConfirmation, titleVisibility: .visible) {
             Button("memo.action.ok", role: .destructive) {
                 Task {
-                    try await archivedViewModel.deleteMemo(id: memo.id)
+                    do {
+                        try await archivedViewModel.deleteMemo(id: memo.id)
+                    } catch {
+                        actionError = error
+                    }
                 }
             }
             Button("memo.action.cancel", role: .cancel) {}

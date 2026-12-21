@@ -8,6 +8,7 @@
 import MemoSystem
 import MemoData
 import SwiftUI
+import DesignSystem
 import UniformTypeIdentifiers
 import Models
 import Env
@@ -20,6 +21,7 @@ struct MemoCard: View {
 
     @Environment(MemosViewModel.self) private var memosViewModel: MemosViewModel
     @Environment(AppPath.self) private var appPath
+    @State private var actionError: Error?
     @State private var showingDeleteConfirmation = false
     
     init(_ memo: StoredMemo, defaultMemoVisibility: MemoVisibility) {
@@ -72,10 +74,15 @@ struct MemoCard: View {
                 Label("memo.copy", systemImage: "doc.on.doc")
             }
         }
+        .errorToast($actionError)
         .confirmationDialog("memo.delete.confirm", isPresented: $showingDeleteConfirmation, titleVisibility: .visible) {
             Button("memo.action.ok", role: .destructive) {
                 Task {
-                    try await memosViewModel.deleteMemo(id: memo.id)
+                    do {
+                        try await memosViewModel.deleteMemo(id: memo.id)
+                    } catch {
+                        actionError = error
+                    }
                 }
             }
             Button("memo.action.cancel", role: .cancel) {}

@@ -5,7 +5,7 @@ import SwiftUI
 import UniformTypeIdentifiers
 import MemoData
 import Models
-import Factory
+import FactoryKit
 import SwiftData
 
 @MainActor

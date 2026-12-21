@@ -5,6 +5,7 @@
 //  Created by Codex on 2026/2/8.
 //
 
+import DesignSystem
 import MemoData
 import SwiftUI
 import Models
@@ -14,6 +15,7 @@ public struct LocalAccountView: View {
     @State private var user: User? = nil
     @State private var isBusy = false
     @State private var statusMessage: String?
+    @State private var switchError: Error?
     @State private var errorMessage: String?
     @State private var exportedZipURL: URL?
     @State private var showingImporter = false
@@ -23,7 +25,7 @@ public struct LocalAccountView: View {
     private let accountKey: String
     @Environment(AccountManager.self) private var accountManager
     @Environment(AccountViewModel.self) private var accountViewModel
-    @Environment(\.presentationMode) var presentationMode
+    @Environment(\.dismiss) private var dismiss
     private var account: Account? { accountManager.account(for: accountKey) }
 
     public init(accountKey: String) {
@@ -53,8 +55,12 @@ public struct LocalAccountView: View {
                 Section {
                     Button {
                         Task {
-                            try await accountViewModel.switchTo(accountKey: accountKey)
-                            presentationMode.wrappedValue.dismiss()
+                            do {
+                                try await accountViewModel.switchTo(accountKey: accountKey)
+                                dismiss()
+                            } catch {
+                                switchError = error
+                            }
                         }
                     } label: {
                         HStack {
@@ -96,6 +102,7 @@ public struct LocalAccountView: View {
                     .foregroundStyle(.secondary)
             }
         }
+        .errorToast($switchError)
         .navigationTitle("account.account-detail")
         .fileImporter(isPresented: $showingImporter, allowedContentTypes: [.zip]) { result in
             switch result {

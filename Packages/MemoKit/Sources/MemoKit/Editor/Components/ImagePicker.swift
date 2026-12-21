@@ -2,7 +2,7 @@ import SwiftUI
 
 struct ImagePicker: UIViewControllerRepresentable {
     let onComplete: (UIImage) -> Void
-    @Environment(\.presentationMode) private var presentationMode
+    @Environment(\.dismiss) private var dismiss
 
     func makeUIViewController(context: Context) -> UIImagePickerController {
         let imagePicker = UIImagePickerController()
@@ -35,7 +35,7 @@ struct ImagePicker: UIViewControllerRepresentable {
                     self?.parent.onComplete(image)
                 }
             }
-            parent.presentationMode.wrappedValue.dismiss()
+            parent.dismiss()
         }
     }
 }

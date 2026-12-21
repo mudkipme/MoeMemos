@@ -11,7 +11,7 @@ import MemosV0Service
 import MemosV1Service
 import SwiftData
 import Models
-import Factory
+import FactoryKit
 
 @MainActor
 @Observable public final class AccountManager: @unchecked Sendable {
@@ -264,7 +264,7 @@ import Factory
 public extension Container {
     @MainActor
     var accountManager: Factory<AccountManager> {
-        self { @MainActor in
+        self {
             AccountManager(modelContext: self.appInfo().modelContext)
         }.shared
     }

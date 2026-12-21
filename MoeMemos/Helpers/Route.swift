@@ -10,7 +10,7 @@ import SwiftUI
 import Models
 import Env
 import Account
-import Factory
+import FactoryKit
 import MemoKit
 import SwiftData
 

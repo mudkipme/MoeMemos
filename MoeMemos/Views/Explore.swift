@@ -6,9 +6,11 @@
 //
 
 import SwiftUI
+import DesignSystem
 import Account
 
 struct Explore: View {
+    @State private var actionError: Error?
     @State private var viewModel = ExploreViewModel()
     @State private var loading = true
     @State private var loadError: String?
@@ -38,9 +40,12 @@ struct Explore: View {
                             try await viewModel.editMemo(remoteId: remoteId, content: content, visibility: visibility)
                         }
                         .onAppear {
+                            guard let nextToLast = viewModel.memoList.dropLast().last, nextToLast.remoteId == memo.remoteId else { return }
                             Task {
-                                if viewModel.memoList.firstIndex(where: { $0.remoteId == memo.remoteId }) == viewModel.memoList.count - 2 {
+                                do {
                                     try await viewModel.loadMoreMemos()
+                                } catch {
+                                    actionError = error
                                 }
                             }
                         }
@@ -49,6 +54,7 @@ struct Explore: View {
                 .listStyle(InsetGroupedListStyle())
             }
         }
+        .errorToast($actionError)
         .navigationTitle("explore")
         .task {
             await loadContent()

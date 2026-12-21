@@ -7,7 +7,6 @@
 
 import Foundation
 import OpenAPIRuntime
-import OpenAPIURLSession
 import HTTPTypes
 
 public struct AccessTokenAuthenticationMiddleware: ClientMiddleware {

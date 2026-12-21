@@ -173,6 +173,14 @@ private struct AlertToastPresenter: UIViewControllerRepresentable {
 }
 
 public extension View {
+    func errorToast(_ error: Binding<Error?>) -> some View {
+        let isPresenting = Binding(
+            get: { error.wrappedValue != nil },
+            set: { if !$0 { error.wrappedValue = nil } }
+        )
+        return toast(isPresenting: isPresenting, alertType: .systemImage("xmark.circle", error.wrappedValue?.localizedDescription))
+    }
+
     func toast(isPresenting: Binding<Bool>, duration: Double = 2, alertType: AlertType) -> some View {
         modifier(AlertToastFullscreenModifier(isPresenting: isPresenting, duration: duration, alertType: alertType))
     }

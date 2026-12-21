@@ -9,8 +9,16 @@ struct MemoDraft: Codable, Equatable {
     var location: MemoLocation? = nil
 
     static func == (lhs: MemoDraft, rhs: MemoDraft) -> Bool {
-        lhs.text.utf16.elementsEqual(rhs.text.utf16)
-            && lhs.visibility == rhs.visibility && lhs.resourceIDs == rhs.resourceIDs && lhs.location == rhs.location
+        guard lhs.text.utf16.elementsEqual(rhs.text.utf16),
+              lhs.visibility == rhs.visibility, lhs.location == rhs.location,
+              lhs.resourceIDs.count == rhs.resourceIDs.count else { return false }
+        if lhs.resourceIDs == rhs.resourceIDs { return true }
+
+        // On iOS 18, a decoded SwiftData ID can compare unequal to the same model's live ID.
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = .sortedKeys
+        guard let ids = try? encoder.encode(lhs.resourceIDs) else { return false }
+        return ids == (try? encoder.encode(rhs.resourceIDs))
     }
 
     var hasContent: Bool {

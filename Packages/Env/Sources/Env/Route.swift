@@ -7,7 +7,7 @@
 
 import Models
 import Observation
-import Factory
+import FactoryKit
 import SwiftData
 
 public enum Route: Hashable {

@@ -10,7 +10,6 @@ import SwiftUI
 import Models
 import SwiftData
 import Account
-import Factory
 import Env
 import WhatsNewKit
 import WidgetKit
@@ -21,7 +20,7 @@ struct ContentView: View {
     @Environment(AccountManager.self) private var accountManager: AccountManager
     @Environment(MemosViewModel.self) private var memosViewModel: MemosViewModel
     @Environment(AppPath.self) private var appPath: AppPath
-    @Injected(\.appInfo) private var appInfo
+    @Environment(AppInfo.self) private var appInfo: AppInfo
     @State private var selection: Route? = .memos
     @State private var showingWhatsNew = false
     @Environment(\.scenePhase) var scenePhase

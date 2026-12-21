@@ -9,7 +9,7 @@ import MemoData
 import Foundation
 import OSLog
 import Models
-import Factory
+import FactoryKit
 import SwiftData
 
 enum SyncTrigger {
@@ -435,7 +435,7 @@ enum BackgroundSyncThrottle {
 extension Container {
     @MainActor
     var memosViewModel: Factory<MemosViewModel> {
-        self { @MainActor in
+        self {
             MemosViewModel()
         }.shared
     }

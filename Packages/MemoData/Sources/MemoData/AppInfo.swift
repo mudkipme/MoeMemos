@@ -9,7 +9,7 @@ import Foundation
 import Observation
 import Models
 import SwiftData
-import Factory
+import FactoryKit
 
 @Observable public class AppInfo {
     public static let groupContainerIdentifier = SharedStorageConfiguration.groupContainerIdentifier

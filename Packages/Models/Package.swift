@@ -26,9 +26,6 @@ let package = Package(
             name: "Models",
             dependencies: [
                 .product(name: "Markdown", package: "swift-markdown")
-            ],
-            swiftSettings: [
-              .enableExperimentalFeature("StrictConcurrency"),
             ]
         ),
         .testTarget(

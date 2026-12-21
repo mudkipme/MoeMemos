@@ -17,14 +17,13 @@ public struct MemosAccountView: View {
     @State var version: MemosVersion? = nil
     @State private var pendingUnsyncedMemoCount = 0
     @State private var showingUnsyncedDeleteConfirmation = false
-    @State private var deleteError: Error?
-    @State private var showingDeleteErrorToast = false
+    @State private var actionError: Error?
     private let accountKey: String
     @Environment(AccountManager.self) private var accountManager
     @Environment(AccountViewModel.self) private var accountViewModel
     @Environment(AppPath.self) private var appPath
     private var account: Account? { accountManager.account(for: accountKey) }
-    @Environment(\.presentationMode) var presentationMode
+    @Environment(\.dismiss) private var dismiss
     
     public init(accountKey: String) {
         self.accountKey = accountKey
@@ -73,8 +72,12 @@ public struct MemosAccountView: View {
                 Section {
                     Button {
                         Task {
-                            try await accountViewModel.switchTo(accountKey: accountKey)
-                            presentationMode.wrappedValue.dismiss()
+                            do {
+                                try await accountViewModel.switchTo(accountKey: accountKey)
+                                dismiss()
+                            } catch {
+                                actionError = error
+                            }
                         }
                     } label: {
                         HStack {
@@ -109,7 +112,7 @@ public struct MemosAccountView: View {
         } message: {
             Text("This account has \(pendingUnsyncedMemoCount) unsynced memo(s). Deleting the account will remove all local data for this account and these memo changes will be lost.")
         }
-        .toast(isPresenting: $showingDeleteErrorToast, alertType: .systemImage("xmark.circle", deleteError?.localizedDescription))
+        .errorToast($actionError)
         .task {
             guard let account = account else { return }
             if let cached = accountViewModel.users.first(where: { $0.accountKey == accountKey }) {
@@ -187,13 +190,12 @@ public struct MemosAccountView: View {
         guard let account else { return }
         do {
             try await accountViewModel.logout(account: account)
-            presentationMode.wrappedValue.dismiss()
+            dismiss()
             if accountManager.currentAccount == nil {
                 appPath.presentedSheet = .addAccount
             }
         } catch {
-            deleteError = error
-            showingDeleteErrorToast = true
+            actionError = error
         }
     }
 }

@@ -51,7 +51,7 @@
 		197A4D3329599C300027427E /* MemoCardImageView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 197A4D3229599C300027427E /* MemoCardImageView.swift */; };
 		197BEF472B00998F0025C17B /* Models in Frameworks */ = {isa = PBXBuildFile; productRef = 197BEF462B00998F0025C17B /* Models */; };
 		199009B92CE4F43100578B04 /* SaveMemoIntent.swift in Sources */ = {isa = PBXBuildFile; fileRef = 199009B82CE4F43100578B04 /* SaveMemoIntent.swift */; };
-		1990357E2C14A55B0011B985 /* Factory in Frameworks */ = {isa = PBXBuildFile; productRef = 1990357D2C14A55B0011B985 /* Factory */; };
+		1990357E2C14A55B0011B985 /* FactoryKit in Frameworks */ = {isa = PBXBuildFile; productRef = 1990357D2C14A55B0011B985 /* FactoryKit */; };
 		1995E9CE28C46DC9004F2EDB /* Heatmap.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1995E9CD28C46DC9004F2EDB /* Heatmap.swift */; };
 		199A657B28C474BA00C39994 /* Color.swift in Sources */ = {isa = PBXBuildFile; fileRef = 199A657A28C474BA00C39994 /* Color.swift */; };
 		199A657D28C4761100C39994 /* Usage.swift in Sources */ = {isa = PBXBuildFile; fileRef = 199A657C28C4761100C39994 /* Usage.swift */; };
@@ -74,9 +74,6 @@
 		19E29A6E2938FBCD00BE9C32 /* MainInterface.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = 19E29A6C2938FBCD00BE9C32 /* MainInterface.storyboard */; };
 		19E29A722938FBCD00BE9C32 /* MoeMemosShareExtension.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 19E29A682938FBCD00BE9C32 /* MoeMemosShareExtension.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		19E29A782938FCE000BE9C32 /* MoeMemosShareView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 19E29A772938FCE000BE9C32 /* MoeMemosShareView.swift */; };
-		19E866612AB84EBA00E33521 /* KeychainSwift in Frameworks */ = {isa = PBXBuildFile; productRef = 19E866602AB84EBA00E33521 /* KeychainSwift */; };
-		19E866632AB851E200E33521 /* KeychainSwift in Frameworks */ = {isa = PBXBuildFile; productRef = 19E866622AB851E200E33521 /* KeychainSwift */; };
-		19E866652AB851E800E33521 /* KeychainSwift in Frameworks */ = {isa = PBXBuildFile; productRef = 19E866642AB851E800E33521 /* KeychainSwift */; };
 		19F31BF728C3E26D000C5207 /* MemosList.swift in Sources */ = {isa = PBXBuildFile; fileRef = 19F31BF628C3E26D000C5207 /* MemosList.swift */; };
 		19F31BFB28C3E9B2000C5207 /* Memo.swift in Sources */ = {isa = PBXBuildFile; fileRef = 19F31BFA28C3E9B2000C5207 /* Memo.swift */; };
 		19F31BFD28C3ED11000C5207 /* MemoCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = 19F31BFC28C3ED11000C5207 /* MemoCard.swift */; };
@@ -215,7 +212,6 @@
 				AA2700000000000000030000 /* Env in Frameworks */,
 				AA2700000000000000010003 /* MemoSystem in Frameworks */,
 				AA2700000000000000010002 /* MemoData in Frameworks */,
-				19E866632AB851E200E33521 /* KeychainSwift in Frameworks */,
 				191339B1291D7288001F2B2E /* SwiftUI.framework in Frameworks */,
 				199C6CC82B009F2F005C6921 /* Models in Frameworks */,
 				191339AF291D7288001F2B2E /* WidgetKit.framework in Frameworks */,
@@ -234,8 +230,7 @@
 				2D41F7A82F95C10000A6B8C1 /* WhatsNewKit in Frameworks */,
 				191489F02B00832C00577BD1 /* Account in Frameworks */,
 				191C67DE2F37155B00B8FD51 /* Markdown in Frameworks */,
-				19E866612AB84EBA00E33521 /* KeychainSwift in Frameworks */,
-				1990357E2C14A55B0011B985 /* Factory in Frameworks */,
+				1990357E2C14A55B0011B985 /* FactoryKit in Frameworks */,
 				19113B8D2C1D97A200365C05 /* Env in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -247,7 +242,6 @@
 				AA2700000000000000010005 /* MemoSystem in Frameworks */,
 				AA2700000000000000010004 /* MemoData in Frameworks */,
 				199C6CC62B009F19005C6921 /* Models in Frameworks */,
-				19E866652AB851E800E33521 /* KeychainSwift in Frameworks */,
 				20B1A2C3D4E5F60718293A4E /* MemoKit in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -460,7 +454,6 @@
 				19113B8C2C1D97A200365C05 /* Env */,
 				AA2700000000000000000003 /* MemoSystem */,
 				AA2700000000000000000002 /* MemoData */,
-				19E866622AB851E200E33521 /* KeychainSwift */,
 				199C6CC72B009F2F005C6921 /* Models */,
 			);
 			productName = MoeMemosWidgetsExtension;
@@ -488,11 +481,10 @@
 			packageProductDependencies = (
 				AA2700000000000000000001 /* MemoSystem */,
 				AA2700000000000000000000 /* MemoData */,
-				19E866602AB84EBA00E33521 /* KeychainSwift */,
 				20B1A2C3D4E5F60718293A4C /* MemoKit */,
 				191489EF2B00832C00577BD1 /* Account */,
 				197BEF462B00998F0025C17B /* Models */,
-				1990357D2C14A55B0011B985 /* Factory */,
+				1990357D2C14A55B0011B985 /* FactoryKit */,
 				19113B8C2C1D97A200365C05 /* Env */,
 				191C67DD2F37155B00B8FD51 /* Markdown */,
 				194ED5622F37184A0062EB1B /* MarkdownView */,
@@ -518,7 +510,6 @@
 			packageProductDependencies = (
 				AA2700000000000000000005 /* MemoSystem */,
 				AA2700000000000000000004 /* MemoData */,
-				19E866642AB851E800E33521 /* KeychainSwift */,
 				199C6CC52B009F19005C6921 /* Models */,
 				20B1A2C3D4E5F60718293A4C /* MemoKit */,
 			);
@@ -570,7 +561,6 @@
 				AA2700000000000000040003 /* XCLocalSwiftPackageReference "Packages/Env" */,
 				AA2700000000000000040002 /* XCLocalSwiftPackageReference "Packages/DesignSystem" */,
 				AA2700000000000000040001 /* XCLocalSwiftPackageReference "Packages/Account" */,
-				19E8665F2AB84ACA00E33521 /* XCRemoteSwiftPackageReference "keychain-swift" */,
 				1990357C2C14A55B0011B985 /* XCRemoteSwiftPackageReference "Factory" */,
 				191C67DC2F37155B00B8FD51 /* XCRemoteSwiftPackageReference "swift-markdown" */,
 				194ED5612F37184A0062EB1B /* XCRemoteSwiftPackageReference "MarkdownView" */,
@@ -1177,15 +1167,7 @@
 			repositoryURL = "https://github.com/hmlongco/Factory";
 			requirement = {
 				kind = upToNextMajorVersion;
-				minimumVersion = 2.3.2;
-			};
-		};
-		19E8665F2AB84ACA00E33521 /* XCRemoteSwiftPackageReference "keychain-swift" */ = {
-			isa = XCRemoteSwiftPackageReference;
-			repositoryURL = "https://github.com/evgenyneu/keychain-swift.git";
-			requirement = {
-				kind = upToNextMajorVersion;
-				minimumVersion = 21.0.0;
+				minimumVersion = 3.7.1;
 			};
 		};
 		2D41F7A62F95C10000A6B8C1 /* XCRemoteSwiftPackageReference "WhatsNewKit" */ = {
@@ -1234,10 +1216,10 @@
 			package = AA2700000000000000040004 /* XCLocalSwiftPackageReference "Packages/Models" */;
 			productName = Models;
 		};
-		1990357D2C14A55B0011B985 /* Factory */ = {
+		1990357D2C14A55B0011B985 /* FactoryKit */ = {
 			isa = XCSwiftPackageProductDependency;
 			package = 1990357C2C14A55B0011B985 /* XCRemoteSwiftPackageReference "Factory" */;
-			productName = Factory;
+			productName = FactoryKit;
 		};
 		199C6CC52B009F19005C6921 /* Models */ = {
 			isa = XCSwiftPackageProductDependency;
@@ -1248,21 +1230,6 @@
 			isa = XCSwiftPackageProductDependency;
 			package = AA2700000000000000040004 /* XCLocalSwiftPackageReference "Packages/Models" */;
 			productName = Models;
-		};
-		19E866602AB84EBA00E33521 /* KeychainSwift */ = {
-			isa = XCSwiftPackageProductDependency;
-			package = 19E8665F2AB84ACA00E33521 /* XCRemoteSwiftPackageReference "keychain-swift" */;
-			productName = KeychainSwift;
-		};
-		19E866622AB851E200E33521 /* KeychainSwift */ = {
-			isa = XCSwiftPackageProductDependency;
-			package = 19E8665F2AB84ACA00E33521 /* XCRemoteSwiftPackageReference "keychain-swift" */;
-			productName = KeychainSwift;
-		};
-		19E866642AB851E800E33521 /* KeychainSwift */ = {
-			isa = XCSwiftPackageProductDependency;
-			package = 19E8665F2AB84ACA00E33521 /* XCRemoteSwiftPackageReference "keychain-swift" */;
-			productName = KeychainSwift;
 		};
 		20B1A2C3D4E5F60718293A4C /* MemoKit */ = {
 			isa = XCSwiftPackageProductDependency;

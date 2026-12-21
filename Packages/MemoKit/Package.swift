@@ -20,7 +20,7 @@ let package = Package(
         .package(name: "Models", path: "../Models"),
         .package(name: "MemoData", path: "../MemoData"),
         .package(name: "DesignSystem", path: "../DesignSystem"),
-        .package(url: "https://github.com/hmlongco/Factory", from: "2.5.3"),
+        .package(url: "https://github.com/hmlongco/Factory", from: "3.7.1"),
     ],
     targets: [
         .target(
@@ -29,10 +29,7 @@ let package = Package(
                 .product(name: "Models", package: "Models"),
                 .product(name: "MemoData", package: "MemoData"),
                 .product(name: "DesignSystem", package: "DesignSystem"),
-                .product(name: "Factory", package: "Factory"),
-            ],
-            swiftSettings: [
-              .enableExperimentalFeature("StrictConcurrency"),
+                .product(name: "FactoryKit", package: "Factory"),
             ]
         ),
         .testTarget(

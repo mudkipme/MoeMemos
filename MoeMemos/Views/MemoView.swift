@@ -25,6 +25,7 @@ struct MemoView: View {
     @Environment(AppPath.self) private var appPath
     @Environment(\.dismiss) private var dismiss
 
+    @State private var actionError: Error?
     @State private var showingDeleteConfirmation = false
     @State private var commentsViewModel: MemoCommentsViewModel?
 
@@ -128,14 +129,19 @@ struct MemoView: View {
                 }
             }
         }
+        .errorToast($actionError)
         .confirmationDialog("memo.delete.confirm", isPresented: $showingDeleteConfirmation, titleVisibility: .visible) {
             Button("memo.action.ok", role: .destructive) {
                 Task {
                     guard let memo else {
                         return
                     }
-                    try await memosViewModel.deleteMemo(id: memo.id)
-                    dismiss()
+                    do {
+                        try await memosViewModel.deleteMemo(id: memo.id)
+                        dismiss()
+                    } catch {
+                        actionError = error
+                    }
                 }
             }
             Button("memo.action.cancel", role: .cancel) {}

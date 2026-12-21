@@ -8,7 +8,6 @@
 import WidgetKit
 import SwiftUI
 import Intents
-import KeychainSwift
 import Models
 import MemoData
 

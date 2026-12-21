@@ -6,6 +6,7 @@
 //
 
 import SwiftUI
+import DesignSystem
 import MemoKit
 import Models
 
@@ -20,6 +21,7 @@ fileprivate enum ResourceSection: String, CaseIterable, Identifiable {
 }
 
 struct Resources: View {
+    @State private var actionError: Error?
     @State private var viewModel = ResourceListViewModel()
     @State private var loading = true
     @State private var loadError: String?
@@ -76,7 +78,11 @@ struct Resources: View {
                             .swipeActions(edge: .trailing) {
                                 Button(role: .destructive) {
                                     Task {
-                                        try await viewModel.deleteResource(id: item.id)
+                                        do {
+                                            try await viewModel.deleteResource(id: item.id)
+                                        } catch {
+                                            actionError = error
+                                        }
                                     }
                                 } label: {
                                     Image(systemName: "trash")
@@ -87,6 +93,7 @@ struct Resources: View {
                 }
             }
         }
+        .errorToast($actionError)
         .navigationTitle("resources")
         .task {
             await loadContent()
