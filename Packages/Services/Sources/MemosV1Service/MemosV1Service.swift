@@ -70,8 +70,12 @@ public final class MemosV1Service: RemoteService, MemoCommentService {
         return memos
     }
     
-    public func listWorkspaceMemos(pageSize: Int, pageToken: String?) async throws -> (list: [Memo], nextPageToken: String?) {
-        let filter = try await topLevelMemoFilter("visibility in [\"PUBLIC\", \"PROTECTED\"]")
+    public func listWorkspaceMemos(pageSize: Int, pageToken: String?, query: String? = nil) async throws -> (list: [Memo], nextPageToken: String?) {
+        var conditions = ["visibility in [\"PUBLIC\", \"PROTECTED\"]"]
+        if let normalizedQuery = query?.trimmingCharacters(in: .whitespacesAndNewlines), !normalizedQuery.isEmpty {
+            conditions.append("content.contains(\(try celStringLiteral(normalizedQuery)))")
+        }
+        let filter = try await topLevelMemoFilter(conditions.joined(separator: " && "))
         let data = try await listMemoPage(pageSize: Int32(pageSize), pageToken: pageToken, filter: filter)
         let memos = data.memos ?? []
         let result = await memosWithUsers(memos)
@@ -95,6 +99,12 @@ public final class MemosV1Service: RemoteService, MemoCommentService {
     private func topLevelMemoFilter(_ filter: String? = nil) async throws -> String? {
         guard try await usesMemoParentAPI() else { return filter }
         return filter.map { "\($0) && parent == null" } ?? "parent == null"
+    }
+
+    private func celStringLiteral(_ value: String) throws -> String {
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = .withoutEscapingSlashes
+        return String(decoding: try encoder.encode(value), as: UTF8.self)
     }
     
     public func createMemo(
@@ -186,9 +196,7 @@ public final class MemosV1Service: RemoteService, MemoCommentService {
         let memoId = getId(remoteId: memoRemoteId)
         let filter: String?
         if try await usesMemoParentAPI() {
-            let encoder = JSONEncoder()
-            encoder.outputFormatting = .withoutEscapingSlashes
-            let parent = try String(decoding: encoder.encode("memos/\(memoId)"), as: UTF8.self)
+            let parent = try celStringLiteral("memos/\(memoId)")
             filter = "parent == \(parent)"
         } else {
             filter = nil

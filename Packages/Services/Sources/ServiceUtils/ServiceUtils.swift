@@ -57,6 +57,9 @@ public func normalizeClientError<T>(
     do {
         return try await operation()
     } catch let clientError as ClientError {
+        if let cancellationError = clientError.underlyingError as? CancellationError {
+            throw cancellationError
+        }
         if let memosError = clientError.underlyingError as? MoeMemosError {
             throw memosError
         }

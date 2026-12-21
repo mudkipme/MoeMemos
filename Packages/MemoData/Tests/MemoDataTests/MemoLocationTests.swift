@@ -140,7 +140,7 @@ private final class LocationRemote: RemoteService {
     func memoVisibilities() -> [MemoVisibility] { [.private] }
     func listMemos() async throws -> [Memo] { try checkConnection(); return memos }
     func listArchivedMemos() async throws -> [Memo] { [] }
-    func listWorkspaceMemos(pageSize: Int, pageToken: String?) async throws -> (list: [Memo], nextPageToken: String?) { ([], nil) }
+    func listWorkspaceMemos(pageSize: Int, pageToken: String?, query: String?) async throws -> (list: [Memo], nextPageToken: String?) { ([], nil) }
     func createMemo(content: String, visibility: MemoVisibility?, resources: [Resource], tags: [String]?, createdAt: Date?, updatedAt: Date?, location: MemoLocation?) async throws -> Memo {
         try checkConnection()
         let memo = Memo(content: content, visibility: visibility ?? .private, resources: resources,

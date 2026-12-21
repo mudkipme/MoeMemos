@@ -25,6 +25,8 @@ final class MemosCalendarVersionTests: XCTestCase {
             XCTAssertEqual(archived.map(\.content), ["Memo"])
             let workspace = try await service.listWorkspaceMemos(pageSize: 20, pageToken: nil)
             XCTAssertEqual(workspace.list.map(\.content), ["Memo"])
+            let searchedWorkspace = try await service.listWorkspaceMemos(pageSize: 20, pageToken: nil, query: "  a/b \"quote\"  ")
+            XCTAssertEqual(searchedWorkspace.list.map(\.content), ["Memo"])
             let comments = try await service.listMemoComments(memoRemoteId: "memos/one|legacy")
             XCTAssertEqual(comments.map(\.content), ["Comment", "Next comment"])
             let tags = try await service.listTags()
@@ -50,7 +52,8 @@ final class MemosCalendarVersionTests: XCTestCase {
             XCTAssertEqual(memoQueries.map { queryValue("filter", in: $0.path) }, [
                 "creator == \"users/alice\"\(topLevel)",
                 "creator == \"users/alice\"\(topLevel)",
-                "visibility in [\"PUBLIC\", \"PROTECTED\"]\(topLevel)"
+                "visibility in [\"PUBLIC\", \"PROTECTED\"]\(topLevel)",
+                "visibility in [\"PUBLIC\", \"PROTECTED\"] && content.contains(\"a/b \\\"quote\\\"\")\(topLevel)"
             ] + (hasMemoParent ? Array(repeating: "parent == \"memos/one\"", count: 2) : []))
             XCTAssertEqual(queryValue("state", in: memoQueries.dropFirst().first?.path), "ARCHIVED")
             let stats = requests.first { $0.path?.hasPrefix("/api/users/alice:getStats") == true }

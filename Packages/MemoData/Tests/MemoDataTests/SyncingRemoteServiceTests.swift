@@ -442,7 +442,7 @@ private final class StubSyncRemote: RemoteService {
         return memos.filter { $0.rowStatus == .archived }
     }
 
-    func listWorkspaceMemos(pageSize: Int, pageToken: String?) async throws -> (list: [Memo], nextPageToken: String?) {
+    func listWorkspaceMemos(pageSize: Int, pageToken: String?, query: String?) async throws -> (list: [Memo], nextPageToken: String?) {
         ([], nil)
     }
 
