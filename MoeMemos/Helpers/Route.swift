@@ -64,6 +64,49 @@ extension View {
             .environment(Container.shared.appPath())
             .environment(Container.shared.memosViewModel())
     }
+
+    func registerSearchShortcut(isPresented: Binding<Bool>) -> some View {
+        modifier(SearchShortcutModifier(isPresented: isPresented))
+    }
+
+    func blocksAppShortcuts() -> some View {
+        modifier(ModalShortcutBlockerModifier())
+    }
+}
+
+@MainActor
+private struct SearchShortcutModifier: ViewModifier {
+    @Binding var isPresented: Bool
+    @Environment(AppPath.self) private var appPath
+    @State private var id = UUID()
+
+    func body(content: Content) -> some View {
+        content
+            .onAppear {
+                appPath.registerSearch(id: id) {
+                    isPresented = true
+                }
+            }
+            .onDisappear {
+                appPath.unregisterSearch(id: id)
+            }
+    }
+}
+
+@MainActor
+private struct ModalShortcutBlockerModifier: ViewModifier {
+    @Environment(AppPath.self) private var appPath
+    @State private var id = UUID()
+
+    func body(content: Content) -> some View {
+        content
+            .onAppear {
+                appPath.beginModal(id: id)
+            }
+            .onDisappear {
+                appPath.endModal(id: id)
+            }
+    }
 }
 
 @MainActor

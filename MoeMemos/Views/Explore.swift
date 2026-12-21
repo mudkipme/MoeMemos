@@ -13,6 +13,7 @@ struct Explore: View {
     @State private var actionError: Error?
     @State private var viewModel = ExploreViewModel()
     @State private var searchString = ""
+    @State private var isSearchPresented = false
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @Environment(AccountViewModel.self) private var accountViewModel: AccountViewModel
 
@@ -79,7 +80,8 @@ struct Explore: View {
                     .prioritizeVisibility()
             }
         }
-        .searchable(text: $searchString)
+        .searchable(text: $searchString, isPresented: $isSearchPresented)
+        .registerSearchShortcut(isPresented: $isSearchPresented)
         .compactSearchToolbar()
         .onSubmit(of: .search) {
             Task {

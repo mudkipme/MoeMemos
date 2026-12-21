@@ -282,4 +282,62 @@ final class TextViewTests: XCTestCase {
         }
     }
 
+    func testEditorKeyCommandsMatchShortcutsAndRespectEditingState() throws {
+        var formats: [MarkdownFormat] = []
+        var todoToggles = 0
+        let controller = TextViewController()
+        let editor = TextView(
+            text: .constant("hello"),
+            selection: .constant(nil),
+            isFocused: .constant(false),
+            controller: controller,
+            onFormat: { formats.append($0) },
+            onToggleTodo: { todoToggles += 1 }
+        )
+        let host = UIHostingController(rootView: editor)
+        let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 320, height: 200))
+        window.rootViewController = host
+        window.makeKeyAndVisible()
+        host.view.layoutIfNeeded()
+
+        let textView = try XCTUnwrap(controller.textView)
+        let commands = try XCTUnwrap(textView.keyCommands)
+
+        func command(input: String, modifiers: UIKeyModifierFlags) -> UIKeyCommand? {
+            commands.first { $0.input == input && $0.modifierFlags == modifiers }
+        }
+
+        let expectedFormats: [(String, UIKeyModifierFlags, MarkdownFormat)] = [
+            ("b", .command, .bold),
+            ("i", .command, .italic),
+            ("k", .command, .link),
+            ("x", [.command, .shift], .strikethrough),
+            ("7", [.command, .shift], .numberedList),
+            ("8", [.command, .shift], .bulletList),
+        ]
+
+        for (input, modifiers, expected) in expectedFormats {
+            let cmd = try XCTUnwrap(command(input: input, modifiers: modifiers), "Missing command \(input)")
+            XCTAssertTrue(cmd.wantsPriorityOverSystemBehavior)
+            let action = try XCTUnwrap(cmd.action)
+            textView.perform(action, with: cmd)
+            XCTAssertEqual(formats.last, expected)
+        }
+
+        let todoCmd = try XCTUnwrap(command(input: "9", modifiers: [.command, .shift]))
+        let todoAction = try XCTUnwrap(todoCmd.action)
+        textView.perform(todoAction, with: todoCmd)
+        XCTAssertEqual(todoToggles, 1)
+
+        // Ignored while composing or non-editable.
+        textView.setMarkedText("中文", selectedRange: NSRange(location: 2, length: 0))
+        textView.perform(todoAction, with: todoCmd)
+        XCTAssertEqual(todoToggles, 1)
+
+        textView.unmarkText()
+        textView.isEditable = false
+        textView.perform(todoAction, with: todoCmd)
+        XCTAssertEqual(todoToggles, 1)
+    }
+
 }

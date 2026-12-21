@@ -115,31 +115,46 @@ private struct MemoCommentEditSheet: View {
                 .toolbar {
                     ToolbarItem(placement: .navigationBarLeading) {
                         Button("input.close") { dismiss() }
+                            .keyboardShortcut(.cancelAction)
                     }
                     ToolbarItem(placement: .navigationBarTrailing) {
-                        Button {
-                            Task {
-                                do {
-                                    if let remoteId = comment.remoteId {
-                                        try await onSave(remoteId, text)
-                                    }
-                                    dismiss()
-                                } catch {
-                                    saveError = error
-                                    showingErrorAlert = true
-                                }
-                            }
-                        } label: {
+                        Button(action: save) {
                             Label("input.save", systemImage: "paperplane")
                         }
+                        .keyboardShortcut(.return, modifiers: .command)
                         .disabled(text.isEmpty)
                     }
+                }
+                .background {
+                    Button("input.save", action: save)
+                        .keyboardShortcut("s", modifiers: .command)
+                        .disabled(text.isEmpty)
+                        .frame(width: 0, height: 0)
+                        .opacity(0)
+                        .allowsHitTesting(false)
+                        .accessibilityHidden(true)
                 }
                 .alert(NSLocalizedString("sync.failed.title", comment: "Error alert title"), isPresented: $showingErrorAlert) {
                     Button("memo.action.ok", role: .cancel) {}
                 } message: {
                     Text(saveError?.localizedDescription ?? "")
                 }
+        }
+        .blocksAppShortcuts()
+    }
+
+    private func save() {
+        guard !text.isEmpty else { return }
+        Task {
+            do {
+                if let remoteId = comment.remoteId {
+                    try await onSave(remoteId, text)
+                }
+                dismiss()
+            } catch {
+                saveError = error
+                showingErrorAlert = true
+            }
         }
     }
 }
@@ -215,6 +230,7 @@ struct MemoCommentComposer: View {
             }
             .buttonStyle(.plain)
             .accessibilityLabel(Text("memo.comment.send"))
+            .keyboardShortcut(.return, modifiers: .command)
             .disabled(!canSend)
         }
         .padding(6)
@@ -268,9 +284,11 @@ struct MemoCommentsSheet: View {
             .toolbar {
                 ToolbarItem(placement: .navigationBarLeading) {
                     Button("input.close") { dismiss() }
+                        .keyboardShortcut(.cancelAction)
                 }
             }
         }
+        .blocksAppShortcuts()
         .bottomAccessoryBar {
             if let viewModel {
                 MemoCommentComposer(sending: viewModel.sending) { content in

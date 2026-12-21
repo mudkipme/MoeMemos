@@ -202,6 +202,7 @@ public struct MemoEditor: View {
                 TextView(
                     text: $text, selection: $selection, isFocused: $focused,
                     controller: textController, onFormat: { apply($0) },
+                    onToggleTodo: { toggleTodoItem() },
                     onCompositionChange: { isComposing = $0 }
                 )
                     .disabled(isSaving)
@@ -320,6 +321,7 @@ public struct MemoEditor: View {
                     Label("input.close", systemImage: "xmark")
                         .labelStyle(.iconOnly)
                 }
+                .keyboardShortcut(.cancelAction)
                 .disabled(isBusy)
             }
 
@@ -356,6 +358,17 @@ public struct MemoEditor: View {
             .edgesIgnoringSafeArea(.all)
         }
 #endif
+        .background {
+            Button("input.save") {
+                Task { await saveMemo() }
+            }
+            .keyboardShortcut("s", modifiers: .command)
+            .disabled(!canSave)
+            .frame(width: 0, height: 0)
+            .opacity(0)
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
+        }
         .interactiveDismissDisabled(isBusy || attachmentImporter.hasUnfinishedImports || draftSaveFailed || (memo != nil && currentDraft != initialDraft))
     }
 
@@ -607,8 +620,10 @@ public struct MemoEditor: View {
     }
 
     private func toggleTodoItem() {
-        guard !textController.isComposing, let selection = currentNSSelection() else { return }
-        apply(MarkdownFormatter.toggleTodo(in: textController.text ?? text, selection: selection))
+        guard !textController.isComposing else { return }
+        let content = textController.text ?? text
+        let selection = currentNSSelection() ?? NSRange(location: content.utf16.count, length: 0)
+        apply(MarkdownFormatter.toggleTodo(in: content, selection: selection))
     }
 
     private func apply(_ format: MarkdownFormat) {

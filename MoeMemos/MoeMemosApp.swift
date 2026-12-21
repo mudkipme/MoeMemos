@@ -167,6 +167,23 @@ struct MoeMemosApp: App {
                     }
                 }
         }
+        .commands {
+            CommandGroup(replacing: .newItem) {
+                Button("input.compose") {
+                    guard accountManager.currentAccount != nil, !appPath.isModalPresented else { return }
+                    appPath.presentedSheet = .newMemo
+                }
+                .keyboardShortcut("n", modifiers: .command)
+                .disabled(accountManager.currentAccount == nil || appPath.isModalPresented)
+            }
+            CommandGroup(after: .textEditing) {
+                Button("search") {
+                    appPath.triggerSearch()
+                }
+                .keyboardShortcut("f", modifiers: .command)
+                .disabled(!appPath.canSearch)
+            }
+        }
     }
 
     private func openMemo(identifier: String) {

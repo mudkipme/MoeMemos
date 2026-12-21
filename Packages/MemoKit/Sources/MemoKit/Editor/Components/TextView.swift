@@ -37,31 +37,48 @@ final class TextViewController {
 }
 
 private final class MarkdownTextView: UITextView {
+    private struct Shortcut {
+        let id: String
+        let input: String
+        let modifiers: UIKeyModifierFlags
+        let title: () -> String
+        let perform: (MarkdownTextView) -> Void
+    }
+
+    private static let shortcuts: [Shortcut] = [
+        Shortcut(id: "bold", input: "b", modifiers: .command, title: { MarkdownFormat.bold.title }) { $0.onFormat?(.bold) },
+        Shortcut(id: "italic", input: "i", modifiers: .command, title: { MarkdownFormat.italic.title }) { $0.onFormat?(.italic) },
+        Shortcut(id: "link", input: "k", modifiers: .command, title: { MarkdownFormat.link.title }) { $0.onFormat?(.link) },
+        Shortcut(id: "strikethrough", input: "x", modifiers: [.command, .shift], title: { MarkdownFormat.strikethrough.title }) { $0.onFormat?(.strikethrough) },
+        Shortcut(id: "numberedList", input: "7", modifiers: [.command, .shift], title: { MarkdownFormat.numberedList.title }) { $0.onFormat?(.numberedList) },
+        Shortcut(id: "bulletList", input: "8", modifiers: [.command, .shift], title: { MarkdownFormat.bulletList.title }) { $0.onFormat?(.bulletList) },
+        Shortcut(id: "toggleTodo", input: "9", modifiers: [.command, .shift], title: {
+            Bundle.main.localizedString(forKey: "input.toggle-checklist", value: nil, table: nil)
+        }) { $0.onToggleTodo?() },
+    ]
+
     var onFormat: ((MarkdownFormat) -> Void)?
+    var onToggleTodo: (() -> Void)?
 
     override var keyCommands: [UIKeyCommand]? {
-        let commands: [(String, MarkdownFormat)] = [("b", .bold), ("i", .italic), ("k", .link)]
-        return commands.map { input, format in
+        Self.shortcuts.map { shortcut in
             let command = UIKeyCommand(
-                title: format.title,
-                action: #selector(performFormatKeyCommand(_:)),
-                input: input,
-                modifierFlags: .command,
-                propertyList: input
+                title: shortcut.title(),
+                action: #selector(performEditorKeyCommand(_:)),
+                input: shortcut.input,
+                modifierFlags: shortcut.modifiers,
+                propertyList: shortcut.id
             )
             command.wantsPriorityOverSystemBehavior = true
             return command
         } + (super.keyCommands ?? [])
     }
 
-    @objc private func performFormatKeyCommand(_ command: UIKeyCommand) {
-        guard isEditable, markedTextRange == nil else { return }
-        switch command.propertyList as? String {
-        case "b": onFormat?(.bold)
-        case "i": onFormat?(.italic)
-        case "k": onFormat?(.link)
-        default: break
-        }
+    @objc private func performEditorKeyCommand(_ command: UIKeyCommand) {
+        guard isEditable, markedTextRange == nil,
+              let id = command.propertyList as? String,
+              let shortcut = Self.shortcuts.first(where: { $0.id == id }) else { return }
+        shortcut.perform(self)
     }
 }
 
@@ -72,6 +89,7 @@ struct TextView: UIViewRepresentable {
     @Binding var isFocused: Bool
     var controller: TextViewController?
     var onFormat: ((MarkdownFormat) -> Void)?
+    var onToggleTodo: (() -> Void)?
     var onCompositionChange: ((Bool) -> Void)?
 
     func makeUIView(context: Context) -> UITextView {
@@ -129,7 +147,10 @@ struct TextView: UIViewRepresentable {
 
         func updateView(_ textView: UITextView, isEnabled: Bool) {
             parent.controller?.textView = textView
-            (textView as? MarkdownTextView)?.onFormat = parent.onFormat
+            if let markdownTextView = textView as? MarkdownTextView {
+                markdownTextView.onFormat = parent.onFormat
+                markdownTextView.onToggleTodo = parent.onToggleTodo
+            }
             isUpdatingView = true
             defer { isUpdatingView = false }
             // Marked text and its selection belong to the input method until committed.

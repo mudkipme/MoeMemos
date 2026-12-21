@@ -116,30 +116,45 @@ private struct ExploreEditMemoSheet: View {
             .toolbar {
                 ToolbarItem(placement: .navigationBarLeading) {
                     Button("input.close") { dismiss() }
+                        .keyboardShortcut(.cancelAction)
                 }
                 ToolbarItem(placement: .navigationBarTrailing) {
-                    Button {
-                        Task {
-                            do {
-                                if let remoteId = memo.remoteId {
-                                    try await onSave(remoteId, text, visibility)
-                                }
-                                dismiss()
-                            } catch {
-                                saveError = error
-                                showingErrorAlert = true
-                            }
-                        }
-                    } label: {
+                    Button(action: save) {
                         Label("input.save", systemImage: "paperplane")
                     }
+                    .keyboardShortcut(.return, modifiers: .command)
                     .disabled(text.isEmpty)
                 }
+            }
+            .background {
+                Button("input.save", action: save)
+                    .keyboardShortcut("s", modifiers: .command)
+                    .disabled(text.isEmpty)
+                    .frame(width: 0, height: 0)
+                    .opacity(0)
+                    .allowsHitTesting(false)
+                    .accessibilityHidden(true)
             }
             .alert(NSLocalizedString("sync.failed.title", comment: "Error alert title"), isPresented: $showingErrorAlert) {
                 Button("memo.action.ok", role: .cancel) {}
             } message: {
                 Text(saveError?.localizedDescription ?? "")
+            }
+        }
+        .blocksAppShortcuts()
+    }
+
+    private func save() {
+        guard !text.isEmpty else { return }
+        Task {
+            do {
+                if let remoteId = memo.remoteId {
+                    try await onSave(remoteId, text, visibility)
+                }
+                dismiss()
+            } catch {
+                saveError = error
+                showingErrorAlert = true
             }
         }
     }

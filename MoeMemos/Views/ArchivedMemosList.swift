@@ -13,6 +13,7 @@ import DesignSystem
 struct ArchivedMemosList: View {
     @State private var viewModel = ArchivedMemoListViewModel()
     @State private var searchString = ""
+    @State private var isSearchPresented = false
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @State private var loading = true
     @State private var loadError: String?
@@ -79,7 +80,8 @@ struct ArchivedMemosList: View {
         .task {
             await loadMemos()
         }
-        .searchable(text: $searchString)
+        .searchable(text: $searchString, isPresented: $isSearchPresented)
+        .registerSearchShortcut(isPresented: $isSearchPresented)
         .compactSearchToolbar()
         .alert(NSLocalizedString("sync.failed.title", comment: "Manual sync failed alert title"), isPresented: $showingManualSyncAlert) {
             Button(NSLocalizedString("common.ok", comment: "OK button label"), role: .cancel) {}
