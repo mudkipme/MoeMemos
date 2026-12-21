@@ -411,6 +411,37 @@ final class SyncingRemoteServiceTests: XCTestCase {
         }
         XCTAssertLessThan(elapsed, .seconds(1))
     }
+
+    func testCreatedAtCreateUpdateOfflineAndRemoteSync() async throws {
+        let container = try makeContainer()
+        let remote = StubSyncRemote()
+        let service = SyncingRemoteService(remote: remote, context: container.mainContext, accountKey: "remote")
+
+        let initialTime = Date(timeIntervalSince1970: 1_700_000_000)
+        let memo = try await service.createMemo(content: "Backdated", visibility: .private, resources: [], tags: nil, createdAt: initialTime, location: nil)
+        await service.waitForPendingOperations()
+        XCTAssertEqual(memo.createdAt, initialTime)
+        XCTAssertEqual(remote.memos.first?.createdAt, initialTime)
+
+        // Update only createdAt while offline and verify sync pushes it.
+        let editedTime = Date(timeIntervalSince1970: 1_700_086_400)
+        remote.errorToThrow = URLError(.notConnectedToInternet)
+        _ = try await service.updateMemo(id: memo.id, content: nil, resources: nil, visibility: nil, tags: nil, pinned: nil, createdAt: editedTime, location: nil)
+        await service.waitForPendingOperations()
+        XCTAssertEqual(memo.syncState, .pendingUpdate)
+        XCTAssertEqual(memo.createdAt, editedTime)
+
+        remote.errorToThrow = nil
+        try await service.sync()
+        XCTAssertEqual(memo.syncState, .synced)
+        XCTAssertEqual(remote.memos.first?.createdAt, editedTime)
+
+        // Remote changes only createdAt without changing updatedAt -> sync pulls it.
+        let remoteTime = Date(timeIntervalSince1970: 1_700_172_800)
+        remote.memos[0].createdAt = remoteTime
+        try await service.sync()
+        XCTAssertEqual(memo.createdAt, remoteTime)
+    }
 }
 
 @MainActor
@@ -483,6 +514,7 @@ private final class StubSyncRemote: RemoteService {
         visibility: MemoVisibility?,
         tags: [String]?,
         pinned: Bool?,
+        createdAt: Date?,
         updatedAt: Date?,
         location: MemoLocationUpdate?
     ) async throws -> Memo {
@@ -495,6 +527,7 @@ private final class StubSyncRemote: RemoteService {
         if let resources { memos[index].resources = resources }
         if let visibility { memos[index].visibility = visibility }
         if let pinned { memos[index].pinned = pinned }
+        if let createdAt { memos[index].createdAt = createdAt }
         if let location { memos[index].location = location.location }
         memos[index].updatedAt = updatedAt ?? .now
         return memos[index]

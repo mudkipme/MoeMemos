@@ -232,6 +232,7 @@ final class LocalStore {
         stored.pinned = memo.pinned
         stored.rowStatus = memo.rowStatus
         stored.visibility = memo.visibility
+        stored.createdAt = memo.createdAt
         stored.updatedAt = memo.updatedAt
         stored.softDeleted = false
         stored.serverId = serverId ?? stored.serverId

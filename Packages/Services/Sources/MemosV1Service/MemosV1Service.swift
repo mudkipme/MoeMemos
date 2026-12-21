@@ -151,6 +151,7 @@ public final class MemosV1Service: RemoteService, MemoCommentService {
         visibility: MemoVisibility?,
         tags: [String]?,
         pinned: Bool?,
+        createdAt: Date? = nil,
         updatedAt: Date?,
         location: MemoLocationUpdate? = nil
     ) async throws -> Memo {
@@ -169,9 +170,11 @@ public final class MemosV1Service: RemoteService, MemoCommentService {
         if visibility != nil { mask.append("visibility") }
         if pinned != nil { mask.append("pinned") }
         if resources != nil { mask.append("attachments") }
+        if createdAt != nil { mask.append("create_time") }
         if location != nil { mask.append("location") }
         let resp = try await normalizeClientError {
             try await client.MemoService_UpdateMemo(path: .init(memo: getId(remoteId: remoteId)), query: .init(updateMask: mask.joined(separator: ",")), body: .json(.init(
+                createTime: createdAt,
                 updateTime: updatedAt ?? .now,
                 content: content,
                 visibility: visibility.map(MemosV1Visibility.init(memoVisibility:)),

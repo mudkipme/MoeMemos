@@ -26,6 +26,22 @@ final class MemoDraftTests: XCTestCase {
         )
     }
 
+    func testCreatedAtDraftRoundTripsAndDoesNotCountAsContent() throws {
+        try withDefaults { defaults in
+            let store = MemoDraftStore(defaults: defaults, accountKey: "test")
+            let date = Date(timeIntervalSince1970: 1_700_000_000)
+            let emptyWithDate = MemoDraft(text: "", visibility: .private, resourceIDs: [], createdAt: date)
+            XCTAssertFalse(emptyWithDate.hasContent)
+
+            let draft = MemoDraft(text: "Backdated", visibility: .private, resourceIDs: [], createdAt: date)
+            try store.save(draft)
+            XCTAssertEqual(store.load(defaultVisibility: .private), draft)
+
+            let oldDraft = Data(#"{"text":"Old draft","visibility":{"private":{}},"resourceIDs":[]}"#.utf8)
+            XCTAssertNil(try JSONDecoder().decode(MemoDraft.self, from: oldDraft).createdAt)
+        }
+    }
+
     func testLocationOnlyDraftRoundTripsAndOldDraftDecodes() throws {
         try withDefaults { defaults in
             let store = MemoDraftStore(defaults: defaults, accountKey: "test")

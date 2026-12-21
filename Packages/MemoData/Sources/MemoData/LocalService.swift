@@ -37,17 +37,17 @@ final class LocalService: Service {
         return memo
     }
 
-    func createMemo(content: String, visibility: MemoVisibility?, resources: [PersistentIdentifier], tags: [String]?, location: MemoLocation? = nil) async throws -> StoredMemo {
+    func createMemo(content: String, visibility: MemoVisibility?, resources: [PersistentIdentifier], tags: [String]?, createdAt: Date? = nil, location: MemoLocation? = nil) async throws -> StoredMemo {
         if let location, !location.isValid { throw MoeMemosError.invalidParams }
-        let createdAt = Date()
+        let now = Date()
         let memo = Memo(
             content: content,
             pinned: false,
             rowStatus: .normal,
             visibility: visibility ?? .private,
             resources: [],
-            createdAt: createdAt,
-            updatedAt: createdAt,
+            createdAt: createdAt ?? now,
+            updatedAt: now,
             remoteId: nil,
             location: location
         )
@@ -65,7 +65,7 @@ final class LocalService: Service {
         return stored
     }
 
-    func updateMemo(id: PersistentIdentifier, content: String?, resources: [PersistentIdentifier]?, visibility: MemoVisibility?, tags: [String]?, pinned: Bool?, location: MemoLocationUpdate? = nil) async throws -> StoredMemo {
+    func updateMemo(id: PersistentIdentifier, content: String?, resources: [PersistentIdentifier]?, visibility: MemoVisibility?, tags: [String]?, pinned: Bool?, createdAt: Date? = nil, location: MemoLocationUpdate? = nil) async throws -> StoredMemo {
         if let value = location?.location, !value.isValid { throw MoeMemosError.invalidParams }
         guard let stored = store.fetchMemo(id: id) else {
             throw MoeMemosError.invalidParams
@@ -76,6 +76,9 @@ final class LocalService: Service {
         }
         if let visibility {
             stored.visibility = visibility
+        }
+        if let createdAt {
+            stored.createdAt = createdAt
         }
         if let location { stored.location = location.location }
         if let pinned {

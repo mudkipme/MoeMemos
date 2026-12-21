@@ -26,6 +26,7 @@ import SwiftData
     }
 
     public var resourceList = [StoredResource]()
+    public var createdAt: Date?
     public var location: MemoLocation?
     public var supportsLocations: Bool { (try? service.supportsMemoLocations) == true }
     public var visibility: MemoVisibility = .private

@@ -6,11 +6,14 @@ struct MemoDraft: Codable, Equatable {
     var text: String
     var visibility: MemoVisibility
     var resourceIDs: [PersistentIdentifier]
+    var createdAt: Date? = nil
     var location: MemoLocation? = nil
 
     static func == (lhs: MemoDraft, rhs: MemoDraft) -> Bool {
         guard lhs.text.utf16.elementsEqual(rhs.text.utf16),
-              lhs.visibility == rhs.visibility, lhs.location == rhs.location,
+              lhs.visibility == rhs.visibility,
+              lhs.createdAt == rhs.createdAt,
+              lhs.location == rhs.location,
               lhs.resourceIDs.count == rhs.resourceIDs.count else { return false }
         if lhs.resourceIDs == rhs.resourceIDs { return true }
 
